@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#f1f5f9"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient>
+    <linearGradient id="tile" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient>
+  </defs>
+  <rect width="640" height="420" fill="url(#bg)"/>
+  <circle cx="500" cy="90" r="88" fill="#fff" opacity=".26"/>
+  <g stroke="#64748b" stroke-width="5">
+    <path d="M126 95h172v112H126z" fill="url(#tile)"/>
+    <path d="M304 95h172v112H304z" fill="#e0f2fe"/>
+    <path d="M482 95h42v112h-42z" fill="url(#tile)"/>
+    <path d="M126 213h172v112H126z" fill="#fef3c7"/>
+    <path d="M304 213h172v112H304z" fill="url(#tile)"/>
+    <path d="M482 213h42v112h-42z" fill="#e0f2fe"/>
+  </g>
+  <g fill="none" stroke="#fff" stroke-width="6" opacity=".78">
+    <path d="m151 181 92-58M331 181l92-58M151 299l92-58M331 299l92-58"/>
+  </g>
+  <rect x="202" y="39" width="236" height="42" rx="21" fill="#1e293b"/>
+  <text x="320" y="67" fill="#fff" font-family="Arial,sans-serif" font-size="17" font-weight="700" text-anchor="middle">FINITIONS INTÉRIEURES</text>
+  <text x="320" y="379" fill="#334155" font-family="Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">CARRELAGE</text>
+</svg>

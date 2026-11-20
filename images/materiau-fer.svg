@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#dbeafe"/><stop offset="1" stop-color="#bfdbfe"/></linearGradient>
+    <linearGradient id="steel" x2="1" y2="0"><stop stop-color="#475569"/><stop offset=".25" stop-color="#e2e8f0"/><stop offset=".52" stop-color="#64748b"/><stop offset=".8" stop-color="#cbd5e1"/><stop offset="1" stop-color="#334155"/></linearGradient>
+  </defs>
+  <rect width="640" height="420" fill="url(#bg)"/>
+  <circle cx="520" cy="84" r="90" fill="#fff" opacity=".24"/>
+  <ellipse cx="316" cy="345" rx="220" ry="22" fill="#334155" opacity=".18"/>
+  <g fill="none" stroke="url(#steel)" stroke-width="22" stroke-linecap="round">
+    <path d="M128 293 460 104"/>
+    <path d="M150 331 482 142"/>
+    <path d="M166 263 498 74"/>
+    <path d="M190 299 522 110"/>
+  </g>
+  <g fill="none" stroke="#334155" stroke-width="5" opacity=".7">
+    <path d="m210 229 22 38M265 197l22 38M320 166l22 38M375 135l22 38M430 104l22 38"/>
+    <path d="m230 267 22 38M285 235l22 38M340 204l22 38M395 173l22 38M450 142l22 38"/>
+  </g>
+  <rect x="76" y="77" width="146" height="45" rx="22" fill="#1e293b"/>
+  <text x="149" y="106" fill="#fff" font-family="Arial,sans-serif" font-size="17" font-weight="700" text-anchor="middle">ARMATURE</text>
+  <text x="320" y="383" fill="#1e3a8a" font-family="Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">FER À BÉTON</text>
+</svg>

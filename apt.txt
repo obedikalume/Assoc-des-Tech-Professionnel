@@ -1,0 +1,51 @@
+maintenant passons a l'etape serieuse : l'admin dois se connecter a son interface et doit tout controler tout voir et tout gerer ,commencons par le carousel a la page d'acceuil tout au debut fais en sorte que l'admin peut mettre a jour ces photo a utilisant les images que il souhaite quand il upload l'image il doit aussi selectionner quel image il veut remplacer sur ce niveau , une description pour chaque image et le carousel doit se scroller automatiquement sans avoir besoin de bouton en icon fleche il faut cacher cela
+exemple description: ATP, votre partenaire pour des projets de construction solides à Bukavu. maintenant donne acces a l'admin de personnaliser chaque image + sa descrption quil veut , dans navbar juste au niveau de notre titre du site : ATP BÂTIMENT l'icon en maison doit etre une image a remplacer apres dans le code, on doit ameliorer le style moderne plus fluid et professionnelle pour les site des batiment verifier de belle interface sur net vous pouvez meme imiter 1 en sur pinterest pour avoir une interface pro mais n'elimine pas nos fonctionnaliter
+le respect du contenue , la reponsive pro respect de contenu aucun(e) bloc doit depasser l'autre attention  au niveau des: Nos services
+Des solutions complètes pour la construction, la rénovation et l’aménagement de vos espaces.  il ya 4 contenue dont le 2 premier contenu : 
+Construction
+Conception et exécution de structures, fondations et bâtiments durables.
+
+Rénovation
+Modernisation des espaces existants avec finition soignée et travaux précis.
+doivent stocker les donnees publier par l'admin y compris images titre description les icons changera en image publier a l'heures mais si on clic sur ce contenu directement sa nous ouvres un modale professionnelle avec plusieurs images publier par l'admin dans le type de services selectionner image + TITRE + description, + bouton de discution qui permettra aux utilisateur lorsque il aime quelque chose il choisi juste en cliquant sur ce bouton directement wa.me doit donne a l'utilisateur de faire son choix soit 
+son service choisi soit envoyer sur une seul numero que ou soit choisir le 2 numero qui vous sera envoyer en suite on se restrouve dans whatspp pour discuter
+
+pareille pour ce 2 derniers services: Finitions
+Carrelage, peinture, placo, mastique, vitrages et finitions intérieures.
+
+Matériaux
+Vente de matériaux de qualité pour les projets de construction et de finition. ,  un autre truc l'admin peut ajouter un autre services via son interface
+maintenant partout ou il ya la couleur d'orange change le par bleu ciel , l'interface admin ne doit pas ressemnble a un simple site plutot a une application professionelle
+tablaux de bord + menus dans sibare , parametre + confidentialiter , securite rassure depuis supabase, vue d'assemble et autre menu, de contenue professionnelle , belle gestion de l'entrepirese finance , rapport en pdf,
+login pour admin le modale avec formulaire doit etre simple  professionnel moderne et les information de l'admin pour se connecte a son interface ne doit pas etre dans le code sa doit directement venir du supabase puis en suite il peut personnaliser son mot de passe une fois connecter pour la premiere fois 
+et pour cela tout doit se faire dans supabase depuis : Edge Function Secrets puis apres on peut personnaliser les informations dans son parametre de profiles  Add or replace secrets
+e.g. CLIENT_KEY
+
+Name
+A unique name for your secret.
+
+
+Value
+Supports multi-line values such as PEM keys, JSON, or functions.
+chaque ajout liste image information chez admin peut supprimer , modifier, voir info utiliser des icons pour ce bouton des vrai pas des stickers ,
+les services de boutiques vente, achat, facture, calcul automatique , stock insuffisant alert, crud , tout cela doit etre faite par le gerant de boutique dans notre systeme , son compte doit etre creer par l'admin ce l'admin qui a le doit d'ajouter les gens en fin quil se connecte dans leurs propres interface a partir des informations que l'admin va leurs donnees et leurs
+interface sera l'imiter il ne doivent que faire ce qui le concerne selon leurs role et voir les donnees autoriser selon leurs role, mais l'admin controle tout surveille tout et voir tout se qui se passe, historique,  notification expirable pendant 24h les entree , le sortis, les total en CDF ou en USD meme si l'admin voit le rapport complet bien avant de tout se qui se passe dans l'entite les travailleur doivent obligatoirement envoyer leurs rapport en pdf chez l'admin a partir de l'application directement via son numero whatsapp wa.me
+le donnees enregistrer ne doivent pas s'enregistrer 2 fois sil ya lenteur puis l'utilisateur essaye de validee quelques choses puis a cause de lenteur il essayer encore de valider en croyant que sa na pas marche l'application doit directement l'avoir un peut message pour l'inforquer que le donnees existe deja, 
+n'utilise pas alert, confirm, prompt javascript, plutot utiliser de contenue ajax pour le messages d'erreur danger, success, et autres, 
+
+alors pour le client donc utilisateur qui ne pas agent lui na pas besoin de passer au bureau pour que l'admin creer son compte lui il doit acces directement dans le site mais avant tout un modal souvre lorsqu'il ouvre l'application pour la 1 ere fois et il doit simplement completer son nom complet et son numero pour que l'admin puisse recevoir dans sa liste les nombres des utilisateurs normales qui ont acceder au site dans la journees il resevra juste une liste de nom + numero, 
+et la connexion des utilisateurs normaux ne se fera quil seule donc le premier jour ou il accedera au site ce tout le reste de  jours meme si il a quitter l'application ou eteindre son telephone , et revenir apres dans le site il doit acceder directement sans toute fois quon lui demande le nom ou son  numero, mais attention a chaque fois que l'utilisateur ouvre l'application vu que il est deja dans la database de l'admin l'admin doit savoir si quelqu'un est la donc mentionner en ligne mais est ne sauront pas que l'admin les voyent en lignes  les menues espace admin ne doit existe non, parce que si ca existe meme les utilisateur normaux pouront le voir 
+alors pour l'admin il doit se connecter d'une autre facon lors que le modal apparai lors de l'ouverture du site un petit lien doit etre en dessous de champs qui va permettre a acceder au formulaire admin si le 1 premier admin,pour securiser le lien aucun utilisateur simple ne peux y acceder on peut utiliser un mot de passe secret comme 09909255 pour que le formulaire admin s'ouvre et que sil se connecte, 
+alors autres presition: numero wa.me a utiliser : 
+
+pour : Galerie par service les images doit defiler automatiquement en carousel animation infini comme par exemple une balise html quartee qui permet de faire circule un truc infiniment selon la direction preciser fais cela aussi pour nos galerie on ne veut pas de overflow pour que nos client commence a defiler eux meme
+les categories et dans chaque categorie les produit de boutiques en ventre selon le boutiquier qui a publier,
+
+mon cher l'argent il faut faciliter le calcules automatiques, le totaux, selon le devise CDF OU USD , le rapport le filtrage, selon mois , annees, recherche abre binaire
+les La vie de l’association
+
+Actualités ATP doivent etre publier par l'admin et gere bien contenu, les categorie des boutiques si l'admin veux il peuvent les publier comme actuliter, image uploade + description, enlever les fichiers de firebase utilise supabase du debut a la fin, envoie directement les modification sur supabase automatiquement 
+au niveau de contacter ATP sur le formulaire enlever le champs de mail et telephone et le champ select opt pour le choix de commande de materiaux
+
+
+

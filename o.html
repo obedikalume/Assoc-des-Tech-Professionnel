@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ATP (Association des Techniciens Professionnels) — Construction, rénovation, finitions et vente de matériaux de construction à Bukavu.">
+  <title>ATP | Association des Techniciens Professionnels</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brandDark: '#172235',
+            brandOrange: '#ed812b',
+            brandOrangeHover: '#d96d1d',
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts Montserrat -->
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Montserrat', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-brandOrange selection:text-white">
+
+  <!-- En-tête -->
+  <header class="fixed top-0 left-0 right-0 z-50 bg-brandDark/95 backdrop-blur-md text-white border-b border-white/10 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      <a class="flex items-center gap-3 text-lg sm:text-2xl font-extrabold tracking-tight" href="#accueil" aria-label="ATP, accueil">
+        <svg class="w-8 h-8 text-brandOrange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+        <span>ATP <b class="text-brandOrange">BÂTIMENT</b></span>
+      </a>
+      <button class="menu-toggle md:hidden text-white focus:outline-none text-3xl" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false">
+        ☰
+      </button>
+      <nav class="navigation hidden md:flex items-center gap-6 lg:gap-8 text-xs font-semibold tracking-wider uppercase" id="navigation">
+        <a href="#accueil" class="hover:text-brandOrange transition-colors py-2 border-b-2 border-brandOrange">Accueil</a>
+        <a href="#services" class="hover:text-brandOrange transition-colors py-2 border-b-2 border-transparent">Services</a>
+        <a href="#realisations" class="hover:text-brandOrange transition-colors py-2 border-b-2 border-transparent">Réalisations</a>
+        <a href="#apropos" class="hover:text-brandOrange transition-colors py-2 border-b-2 border-transparent">À Propos</a>
+        <a href="#simulateur" class="hover:text-brandOrange transition-colors py-2 border-b-2 border-transparent">Simulateur</a>
+        <a href="#contact" class="hover:text-brandOrange transition-colors py-2 border-b-2 border-transparent">Contact</a>
+        <button onclick="toggleDashboard()" class="bg-slate-800 hover:bg-slate-700 text-brandOrange border border-brandOrange/40 px-4 py-2.5 rounded-md transition-all text-xs font-bold">
+          ESPACE GESTION
+        </button>
+        <a class="nav-cta bg-brandOrange hover:bg-brandOrangeHover text-white px-5 py-2.5 rounded-md transition-all shadow-md transform hover:-translate-y-0.5" href="#contact">DEVIS GRATUIT</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Section Hero -->
+    <section class="relative min-h-[85vh] flex flex-col justify-center bg-cover bg-center bg-no-repeat pt-32 pb-16 px-4 sm:px-6 lg:px-8 text-white" style="background-image: url('images/hero.jpg');">
+      <div class="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-900/80 to-slate-900/40"></div>
+      
+      <div class="relative z-10 max-w-7xl mx-auto w-full my-auto">
+        <div class="max-w-2xl">
+          <p class="text-xs sm:text-sm font-bold tracking-[0.25em] text-brandOrange uppercase mb-4">Association des Techniciens Professionnels</p>
+          <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold leading-tight tracking-tight mb-6">
+            L'EXPERTISE BTP <br>&amp; FINITIONS <span class="text-brandOrange">DE QUALITÉ</span>
+          </h1>
+          <p class="text-base sm:text-lg font-medium text-slate-200 mb-8">De la fondation aux finitions les plus exigeantes, concrétisez vos ouvrages avec nos techniciens qualifiés.</p>
+          <div class="flex flex-wrap gap-4">
+            <a class="bg-brandOrange hover:bg-brandOrangeHover text-white font-bold text-xs sm:text-sm uppercase tracking-wider px-8 py-4 rounded-md shadow-lg transition-all transform hover:-translate-y-1" href="#contact">DEMANDEZ UN DEVIS</a>
+            <a class="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm uppercase tracking-wider px-8 py-4 rounded-md backdrop-blur-sm transition-all" href="#services">NOS SERVICES</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section Services Completes (10 Services ATP) -->
+    <section class="py-20 bg-white" id="services">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-3xl mx-auto mb-16">
+          <p class="text-xs sm:text-sm font-bold tracking-[0.25em] text-brandOrange uppercase mb-3">Nos Domaines d'Expertise</p>
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 mb-4">LES SERVICES DE L'ATP</h2>
+          <p class="text-sm sm:text-base text-slate-600">Un accompagnement complet de la fondation jusqu'aux finitions les plus exigeantes.</p>
+        </div>
+
+        <!-- Grille des 10 services -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          
+          <!-- 1. Construction -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-8 hover:border-brandOrange hover:shadow-xl transition-all group">
+            <div class="w-12 h-12 bg-brandDark text-brandOrange rounded-lg flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Construction</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Réalisation de bâtiments neufs, gros œuvre et structures solides adaptées aux normes professionnelles.</p>
+          </div>
+
+          <!-- 2. Vente de matériaux de construction -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-8 hover:border-brandOrange hover:shadow-xl transition-all group">
+            <div class="w-12 h-12 bg-brandDark text-brandOrange rounded-lg flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Vente de Matériaux</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Fourniture de matériaux de construction rigoureusement sélectionnés pour garantir la durabilité de vos chantiers.</p>
+          </div>
+
+          <!-- 3. Tuff -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-8 hover:border-brandOrange hover:shadow-xl transition-all group">
+            <div class="w-12 h-12 bg-brandDark text-brandOrange rounded-lg flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Tuff</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Travaux de remblaiement, d'aménagement et de fourniture de tuff de qualité pour vos fondations et sols.</p>
+          </div>
+
+          <!-- 4. Carrelage -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-8 hover:border-brandOrange hover:shadow-xl transition-all group">
+            <div class="w-12 h-12 bg-brandDark text-brandOrange rounded-lg flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Carrelage</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Pose professionnelle de carreaux, faïences et dallages pour sols et murs avec des alignements parfaits.</p>
+          </div>
+
+          <!-- 5. Gyproc -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-8 hover:border-brandOrange hover:shadow-xl transition-all group">
+            <div class="w-12 h-12 bg-brandDark text-brandOrange rounded-lg flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Gyproc (Placo)</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Installation de faux plafonds, cloisons sèches et aménagements intérieurs design en plaques de plâtre.</p>
+          </div>
+
+          <!-- 6. Peinture -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-8 hover:border-brandOrange hover:shadow-xl transition-all group">
+            <div class="w-12 h-12 bg-brandDark text-brandOrange rounded-lg flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.3l.01-.01"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Peinture</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Application de peintures intérieures et extérieures pour protéger et embellir toutes vos surfaces.</p>
+          </div>
+
+          <!-- 7. Mastique -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-8 hover:border-brandOrange hover:shadow-xl transition-all group">
+            <div class="w-12 h-12 bg-brandDark text-brandOrange rounded-lg flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Mastique</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Travaux d'enduit, lissage des murs et préparation des surfaces pour un rendu parfaitement uniforme.</p>
+          </div>
+
+          <!-- 8. Vitrillage -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-8 hover:border-brandOrange hover:shadow-xl transition-all group">
+            <div class="w-12 h-12 bg-brandDark text-brandOrange rounded-lg flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Vitrillage</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Pose et installation de vitres, baies vitrées et éléments en verre sécurisé pour vos bâtiments.</p>
+          </div>
+
+          <!-- 9. Bogamiste (Paysagiste) -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-8 hover:border-brandOrange hover:shadow-xl transition-all group">
+            <div class="w-12 h-12 bg-brandDark text-brandOrange rounded-lg flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Bogamiste &amp; Aménagement</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Aménagement paysager, espaces verts et mise en valeur esthétique des abords de vos constructions.</p>
+          </div>
+
+          <!-- 10. Finition globale -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-8 hover:border-brandOrange hover:shadow-xl transition-all group md:col-span-2 lg:col-span-3 bg-gradient-to-r from-slate-900 to-slate-800 text-white">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+              <div>
+                <h3 class="font-extrabold text-xl mb-2 text-brandOrange">Finition &amp; Clé en Main</h3>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">Coordination de tous les corps de métiers pour assurer des finitions impeccables et une livraison de chantier prête à habiter ou exploiter.</p>
+              </div>
+              <a href="#contact" class="bg-brandOrange hover:bg-brandOrangeHover text-white font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-lg shadow-md transition-all whitespace-nowrap">Demander un devis global</a>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- Section À Propos -->
+    <section class="py-20 bg-gradient-to-br from-slate-900 to-slate-800 text-white" id="apropos">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-3xl mx-auto mb-16">
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight mb-4">POURQUOI CHOISIR <span class="text-brandOrange">L'ATP ?</span></h2>
+          <p class="text-sm sm:text-base text-slate-300">L'expertise professionnelle au service de tous vos ouvrages.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div class="relative bg-white/5 border border-white/10 rounded-xl p-8 pt-12 text-center backdrop-blur-sm hover:border-brandOrange transition-all group">
+            <div class="absolute -top-7 left-1/2 transform -translate-x-1/2 text-brandOrange bg-slate-900 border border-white/10 w-14 h-14 rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg mb-3">Techniciens Qualifiés</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Une équipe regroupant des experts certifiés dans chaque corps de métier du bâtiment.</p>
+          </div>
+          <div class="relative bg-white/5 border border-white/10 rounded-xl p-8 pt-12 text-center backdrop-blur-sm hover:border-brandOrange transition-all group">
+            <div class="absolute -top-7 left-1/2 transform -translate-x-1/2 text-brandOrange bg-slate-900 border border-white/10 w-14 h-14 rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg mb-3">Qualité Garantie</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Matériaux de premier choix et contrôle rigoureux des finitions sur chaque chantier.</p>
+          </div>
+          <div class="relative bg-white/5 border border-white/10 rounded-xl p-8 pt-12 text-center backdrop-blur-sm hover:border-brandOrange transition-all group">
+            <div class="absolute -top-7 left-1/2 transform -translate-x-1/2 text-brandOrange bg-slate-900 border border-white/10 w-14 h-14 rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg mb-3">Respect des Délais</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Planification professionnelle et suivi strict du calendrier d'exécution.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section Réalisations -->
+    <section class="py-20 bg-slate-100" id="realisations">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-3xl mx-auto mb-16">
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 mb-4">NOS RÉALISATIONS</h2>
+          <p class="text-sm sm:text-base text-slate-600">Aperçu de quelques-uns de nos chantiers récents.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+          <article class="bg-white rounded-xl shadow-lg overflow-hidden group hover:shadow-2xl transition-all duration-300">
+            <div class="overflow-hidden aspect-video relative">
+              <img src="images/project-modern.jpg" alt="Maison moderne construite par l'ATP" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+              <span class="absolute top-3 left-3 bg-brandDark/80 text-brandOrange text-[10px] font-bold px-2.5 py-1 rounded">Construction &amp; Vitrillage</span>
+            </div>
+            <h3 class="font-extrabold text-base text-slate-900 p-6 text-center">Maison Moderne &amp; Baies Vitrées</h3>
+          </article>
+          <article class="bg-white rounded-xl shadow-lg overflow-hidden group hover:shadow-2xl transition-all duration-300">
+            <div class="overflow-hidden aspect-video relative">
+              <img src="images/project-kitchen.jpg" alt="Rénovation intérieure réalisée par l'ATP" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+              <span class="absolute top-3 left-3 bg-brandDark/80 text-brandOrange text-[10px] font-bold px-2.5 py-1 rounded">Carrelage &amp; Gyproc</span>
+            </div>
+            <h3 class="font-extrabold text-base text-slate-900 p-6 text-center">Faux Plafond Gyproc &amp; Carrelage</h3>
+          </article>
+          <article class="bg-white rounded-xl shadow-lg overflow-hidden group hover:shadow-2xl transition-all duration-300">
+            <div class="overflow-hidden aspect-video relative">
+              <img src="images/project-extension.jpg" alt="Extension de bâtiment par l'ATP" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+              <span class="absolute top-3 left-3 bg-brandDark/80 text-brandOrange text-[10px] font-bold px-2.5 py-1 rounded">Peinture &amp; Mastique</span>
+            </div>
+            <h3 class="font-extrabold text-base text-slate-900 p-6 text-center">Rénovation, Mastique &amp; Peinture</h3>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Simulateur de Devis Instantané -->
+    <section class="py-20 bg-white" id="simulateur">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="bg-slate-900 text-white rounded-2xl p-8 sm:p-12 shadow-2xl border border-slate-800">
+          <div class="text-center mb-10">
+            <p class="text-xs font-bold text-brandOrange uppercase tracking-widest mb-2">Estimation en Direct</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold">SIMULATEUR DE PROJET ATP</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-2">Estimez rapidement le coût estimatif de vos travaux.</p>
+          </div>
+          
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-300 mb-2">Service Principal</label>
+              <select id="calcService" onchange="calculateEstimate()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-brandOrange">
+                <option value="construction">Construction complète (m²)</option>
+                <option value="carrelage">Pose Carrelage (m²)</option>
+                <option value="gyproc">Gyproc &amp; Faux Plafond (m²)</option>
+                <option value="peinture">Peinture &amp; Mastique (m²)</option>
+                <option value="tuff">Terrassement &amp; Tuff (m³)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-300 mb-2">Surface / Quantité</label>
+              <input type="number" id="calcQty" value="50" min="1" oninput="calculateEstimate()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-brandOrange">
+            </div>
+          </div>
+
+          <div class="bg-slate-800/80 border border-brandOrange/30 rounded-xl p-6 text-center">
+            <span class="text-xs uppercase text-slate-400 font-semibold block mb-1">Estimation Approximative</span>
+            <div id="calcTotal" class="text-3xl sm:text-4xl font-extrabold text-brandOrange">$12,500 USD</div>
+            <p class="text-[11px] text-slate-400 mt-2">*Prix indicatif. Contactez l'ATP pour une évaluation sur site.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section Contact -->
+    <section class="relative py-24 bg-slate-950 text-white overflow-hidden" id="contact">
+      <div class="absolute inset-0 bg-cover bg-center opacity-20 mix-blend-overlay" style="background-image: url('images/hero.jpg');"></div>
+      <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-3 gap-12 items-center">
+        
+        <div class="hidden lg:block h-full min-h-[350px] rounded-xl bg-cover bg-center shadow-xl border border-white/10" style="background-image: url('images/contact-worker.jpg');"></div>
+        
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold mb-4">CONTACTEZ L'ATP</h2>
+          <p class="text-sm font-semibold text-brandOrange mb-6">Pour tous vos besoins en bâtiment &amp; finitions</p>
+          <p class="text-slate-300 text-xs sm:text-sm leading-relaxed mb-6">Une demande de devis, un achat de matériaux ou un projet d'aménagement ? Nos techniciens sont prêts à vous accompagner.</p>
+          <div class="space-y-3 text-xs text-slate-300">
+            <p class="flex items-center gap-3"><svg class="w-4 h-4 text-brandOrange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h32a2 2 0 012 2v2a2 2 0 01-2 2H5a2 2 0 01-2-2V5zm0 6a2 2 0 012-2h32a2 2 0 012 2v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2zm0 6a2 2 0 012-2h32a2 2 0 012 2v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2z"/></svg> +243 990 255 128</p>
+            <p class="flex items-center gap-3"><svg class="w-4 h-4 text-brandOrange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg> contact@atp-btp.com</p>
+          </div>
+        </div>
+
+        <div class="bg-white text-slate-900 rounded-xl p-8 shadow-2xl">
+          <form class="space-y-4" id="contactForm">
+            <div>
+              <label class="sr-only" for="nom">Nom</label>
+              <input id="nom" name="nom" placeholder="Votre Nom" required class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brandOrange focus:outline-none text-sm">
+            </div>
+            <div>
+              <label class="sr-only" for="email">Email</label>
+              <input id="email" name="email" type="email" placeholder="Votre Email" required class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brandOrange focus:outline-none text-sm">
+            </div>
+            <div>
+              <label class="sr-only" for="telephone">Téléphone</label>
+              <input id="telephone" name="telephone" type="tel" placeholder="Votre Téléphone" class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brandOrange focus:outline-none text-sm">
+            </div>
+            <div>
+              <label class="sr-only" for="message">Votre message</label>
+              <textarea id="message" name="message" placeholder="Décrivez votre projet (Construction, Gyproc, Peinture, Carrelage, Matériaux...)" rows="4" required class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brandOrange focus:outline-none text-sm resize-none"></textarea>
+            </div>
+            <button class="w-full bg-brandOrange hover:bg-brandOrangeHover text-white font-bold text-sm py-4 rounded-lg shadow-md transition-colors uppercase tracking-wider" type="submit">ENVOYER LA DEMANDE</button>
+            <p class="form-feedback text-xs text-emerald-600 font-medium text-center pt-2" id="formFeedback" aria-live="polite"></p>
+          </form>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Dashboard Espace Gestion ATP -->
+  <div id="dashboardModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 text-white rounded-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto border border-slate-800 p-6 sm:p-8 shadow-2xl">
+      <div class="flex items-center justify-between pb-6 border-b border-slate-800 mb-6">
+        <div>
+          <h3 class="text-xl font-extrabold text-brandOrange">TABLEAU DE BORD ERP - CHANTIERS ATP</h3>
+          <p class="text-xs text-slate-400">Suivi technique, devis et effectifs des techniciens</p>
+        </div>
+        <button onclick="toggleDashboard()" class="text-slate-400 hover:text-white text-2xl font-bold">&times;</button>
+      </div>
+
+      <!-- Stats Chantiers -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+          <span class="text-xs text-slate-400 block">Chantiers Actifs</span>
+          <span class="text-2xl font-extrabold text-white">12</span>
+        </div>
+        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+          <span class="text-xs text-slate-400 block">Techniciens Terrain</span>
+          <span class="text-2xl font-extrabold text-brandOrange">48</span>
+        </div>
+        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+          <span class="text-xs text-slate-400 block">Devis en Attente</span>
+          <span class="text-2xl font-extrabold text-amber-400">7</span>
+        </div>
+        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+          <span class="text-xs text-slate-400 block">Matériaux Livrés</span>
+          <span class="text-2xl font-extrabold text-emerald-400">94%</span>
+        </div>
+      </div>
+
+      <!-- Table Projets en cours -->
+      <div class="mb-6">
+        <h4 class="text-sm font-bold uppercase text-slate-300 mb-4">Chantiers en Cours d'Exécution</h4>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-300">
+            <thead class="bg-slate-800 uppercase text-slate-400">
+              <tr>
+                <th class="p-3">Projet</th>
+                <th class="p-3">Service</th>
+                <th class="p-3">Avancement</th>
+                <th class="p-3">Statut</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              <tr>
+                <td class="p-3 font-semibold text-white">Résidence Bukavu Ibanda</td>
+                <td class="p-3">Gyproc &amp; Carrelage</td>
+                <td class="p-3"><div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden"><div class="bg-brandOrange h-full w-[75%]"></div></div></td>
+                <td class="p-3"><span class="bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded">En cours</span></td>
+              </tr>
+              <tr>
+                <td class="p-3 font-semibold text-white">Immeuble Kadutu</td>
+                <td class="p-3">Gros Œuvre &amp; Tuff</td>
+                <td class="p-3"><div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden"><div class="bg-brandOrange h-full w-[40%]"></div></div></td>
+                <td class="p-3"><span class="bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded">En cours</span></td>
+              </tr>
+              <tr>
+                <td class="p-3 font-semibold text-white">Villa Muhumba</td>
+                <td class="p-3">Vitrillage &amp; Peinture</td>
+                <td class="p-3"><div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden"><div class="bg-emerald-400 h-full w-[95%]"></div></div></td>
+                <td class="p-3"><span class="bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded">Finition</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      
+      <div class="text-right">
+        <button onclick="toggleDashboard()" class="bg-brandOrange hover:bg-brandOrangeHover text-white text-xs font-bold px-5 py-2.5 rounded-lg">Fermer la session</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pied de page -->
+  <footer class="bg-slate-950 text-slate-400 py-10 border-t border-slate-800 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+      <p>© <span id="year"></span> ATP - Association des Techniciens Professionnels. Tous droits réservés.</p>
+      <div class="flex flex-wrap items-center justify-center gap-4 text-slate-300">
+        <a href="tel:+243990255128" class="hover:text-brandOrange transition-colors">☎ +243 990 255 128</a>
+        <span>|</span>
+        <a href="mailto:contact@atp-btp.com" class="hover:text-brandOrange transition-colors">contact@atp-btp.com</a>
+        <span>|</span>
+        <a href="#accueil" class="hover:text-brandOrange transition-colors">www.atp-btp.com</a>
+      </div>
+      <div class="flex gap-3">
+        <a href="#contact" aria-label="Facebook" class="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold hover:bg-brandOrange transition-colors">f</a>
+        <a href="#contact" aria-label="Instagram" class="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold hover:bg-brandOrange transition-colors">◎</a>
+        <a href="#contact" aria-label="LinkedIn" class="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold hover:bg-brandOrange transition-colors">in</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+  <script>
+    // Calculateur de devis instantané
+    function calculateEstimate() {
+      const service = document.getElementById('calcService').value;
+      const qty = parseFloat(document.getElementById('calcQty').value) || 0;
+      let priceUnit = 250; // Prix par défaut
+
+      if (service === 'construction') priceUnit = 250;
+      else if (service === 'carrelage') priceUnit = 18;
+      else if (service === 'gyproc') priceUnit = 22;
+      else if (service === 'peinture') priceUnit = 8;
+      else if (service === 'tuff') priceUnit = 15;
+
+      const total = qty * priceUnit;
+      document.getElementById('calcTotal').textContent = '$' + total.toLocaleString('en-US') + ' USD';
+    }
+
+    // Modal Espace Gestion ATP
+    function toggleDashboard() {
+      const modal = document.getElementById('dashboardModal');
+      modal.classList.toggle('hidden');
+    }
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ATP (Association des Techniciens Professionnels) — Construction, rénovation, finitions et vente de matériaux de construction à Bukavu.">
+  <title>ATP | Association des Techniciens Professionnels</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brandDark: '#0f172a',
+            brandBlue: '#1e293b',
+            brandOrange: '#f97316',
+            brandOrangeHover: '#ea580c',
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts Montserrat -->
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Montserrat', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-brandOrange selection:text-white">
+
+  <!-- En-tête (Style épuré type image de référence) -->
+  <header class="absolute top-0 left-0 right-0 z-50 bg-transparent text-white">
+    <div class="max-w-7xl mx-auto px-6 sm:px-8 h-24 flex items-center justify-between">
+      <a class="flex items-center gap-3 text-lg font-extrabold tracking-tight" href="#accueil" aria-label="ATP, accueil">
+        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="tracking-wide">ATP <span class="font-light">BÂTIMENT</span></span>
+      </a>
+      
+      <nav class="hidden md:flex items-center gap-8 text-xs font-semibold tracking-wide text-slate-200" id="navigation">
+        <a href="#accueil" class="hover:text-white transition-colors">Accueil</a>
+        <a href="#services" class="hover:text-white transition-colors">Services</a>
+        <a href="#realisations" class="hover:text-white transition-colors">Réalisations</a>
+        <a href="#apropos" class="hover:text-white transition-colors">À Propos</a>
+        <a href="#contact" class="hover:text-white transition-colors">Contacts</a>
+      </nav>
+
+      <div class="flex items-center gap-4">
+        <button onclick="toggleDashboard()" class="hidden sm:inline-block bg-white/10 hover:bg-white/20 text-white border border-white/20 px-4 py-2.5 rounded-full transition-all text-xs font-bold backdrop-blur-md">
+          Espace Gestion
+        </button>
+        <a class="bg-white hover:bg-slate-100 text-slate-900 px-6 py-2.5 rounded-full transition-all shadow-lg text-xs font-bold" href="#contact">
+          Try now
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Section Hero (Style épuré, grand visuel arrondi, barre de recherche flottante) -->
+    <section class="relative min-h-[92vh] flex flex-col justify-between pt-28 pb-16 px-4 sm:px-8 bg-slate-950 text-white overflow-hidden rounded-b-[3rem] mx-2 sm:mx-4" style="background-image: linear-gradient(to bottom, rgba(15,23,42,0.85), rgba(15,23,42,0.4)), url('images/hero.jpg'); background-size: cover; background-position: center;">
+      
+      <div class="max-w-7xl mx-auto w-full my-auto pt-12 px-2 sm:px-6">
+        <div class="max-w-2xl">
+          <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight mb-6">
+            Finding Your New <br>Home Is Simple
+          </h1>
+          <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-lg mb-8">
+            ATP.com is your go-to destination for finding the perfect construction, renovation and finishing services to suit your needs. With expert technicians across the region.
+          </p>
+          <a href="#contact" class="inline-flex items-center gap-3 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-xs uppercase tracking-wider px-6 py-3.5 rounded-full backdrop-blur-md transition-all">
+            <span>Search</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- Barre de recherche flottante (Style exact de la maquette) -->
+      <div class="max-w-4xl mx-auto w-full relative z-20 px-4 mb-4">
+        <div class="bg-white text-slate-800 rounded-full p-3 sm:p-4 shadow-2xl grid grid-cols-1 sm:grid-cols-4 items-center gap-4 border border-slate-100">
+          <div class="px-4 py-2 border-b sm:border-b-0 sm:border-r border-slate-200">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Location</span>
+            <span class="text-xs font-bold text-slate-900 flex items-center justify-between">Bukavu Ibanda <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></span>
+          </div>
+          <div class="px-4 py-2 border-b sm:border-b-0 sm:border-r border-slate-200">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Typology of service</span>
+            <span class="text-xs font-bold text-slate-900 flex items-center justify-between">Construction &amp; Finitions <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></span>
+          </div>
+          <div class="px-4 py-2">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Budget Estimatif</span>
+            <span class="text-xs font-bold text-slate-900 flex items-center justify-between">$ 45.000,00 <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></span>
+          </div>
+          <div>
+            <a href="#services" class="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-full py-3.5 px-6 font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition-all">
+              <svg class="w-4 h-4 text-brandOrange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              Search
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section Most Viewed / Réalisations Vedettes (Style cartes arrondies de la maquette) -->
+    <section class="py-24 bg-white" id="realisations">
+      <div class="max-w-7xl mx-auto px-6 sm:px-8">
+        <div class="text-center max-w-xl mx-auto mb-16">
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 mb-3">Most Viewed</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Discover a range of construction and finishing projects worldwide. Book securely and get expert customer support for a stress-free experience.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+          
+          <!-- Carte 1 -->
+          <div class="bg-slate-50 rounded-[2rem] p-4 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-100 flex flex-col justify-between">
+            <div>
+              <div class="rounded-[1.5rem] overflow-hidden aspect-video mb-5 relative">
+                <img src="images/project-modern.jpg" alt="Ocean Breeze Villa" class="w-full h-full object-cover">
+              </div>
+              <p class="text-[11px] text-slate-400 font-medium mb-1">123 Main Street, Bukavu, DRC</p>
+              <h3 class="font-extrabold text-base text-slate-900 mb-4">Ocean Breeze Villa</h3>
+            </div>
+            <div class="flex items-center justify-between pt-4 border-t border-slate-200/60">
+              <span class="text-lg font-extrabold text-slate-900">€ 910.000,00</span>
+              <div class="flex items-center gap-3 text-xs text-slate-500 font-medium">
+                <span class="flex items-center gap-1">🛏️ 4</span>
+                <span class="flex items-center gap-1">🛁 2</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Carte 2 -->
+          <div class="bg-slate-50 rounded-[2rem] p-4 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-100 flex flex-col justify-between">
+            <div>
+              <div class="rounded-[1.5rem] overflow-hidden aspect-video mb-5 relative">
+                <img src="images/project-kitchen.jpg" alt="Jakson House" class="w-full h-full object-cover">
+              </div>
+              <p class="text-[11px] text-slate-400 font-medium mb-1">456 Oak Avenue, New York, NY 10001</p>
+              <h3 class="font-extrabold text-base text-slate-900 mb-4">Jakson House</h3>
+            </div>
+            <div class="flex items-center justify-between pt-4 border-t border-slate-200/60">
+              <span class="text-lg font-extrabold text-slate-900">€ 750.000,00</span>
+              <div class="flex items-center gap-3 text-xs text-slate-500 font-medium">
+                <span class="flex items-center gap-1">🛏️ 3</span>
+                <span class="flex items-center gap-1">🛁 2</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Carte 3 -->
+          <div class="bg-slate-50 rounded-[2rem] p-4 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-100 flex flex-col justify-between">
+            <div>
+              <div class="rounded-[1.5rem] overflow-hidden aspect-video mb-5 relative">
+                <img src="images/project-extension.jpg" alt="Lakeside Cottage" class="w-full h-full object-cover">
+              </div>
+              <p class="text-[11px] text-slate-400 font-medium mb-1">789 Maple Lane, Los Angeles, 00001</p>
+              <h3 class="font-extrabold text-base text-slate-900 mb-4">Lakeside Cottage</h3>
+            </div>
+            <div class="flex items-center justify-between pt-4 border-t border-slate-200/60">
+              <span class="text-lg font-extrabold text-slate-900">€ 540.000,00</span>
+              <div class="flex items-center gap-3 text-xs text-slate-500 font-medium">
+                <span class="flex items-center gap-1">🛏️ 3</span>
+                <span class="flex items-center gap-1">🛁 1</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- Section Nos 10 Services ATP (Design épuré et moderne) -->
+    <section class="py-24 bg-slate-100 rounded-[3rem] mx-2 sm:mx-4 mb-16" id="services">
+      <div class="max-w-7xl mx-auto px-6 sm:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-16">
+          <p class="text-xs font-bold text-brandOrange uppercase tracking-widest mb-3">Expertise &amp; Corps de Métiers</p>
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 mb-4">LES SERVICES DE L'ATP</h2>
+          <p class="text-xs sm:text-sm text-slate-600">Nos techniciens qualifiés prennent en charge tous vos projets de construction et finitions.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          
+          <!-- 1. Construction -->
+          <div class="bg-white rounded-[2rem] p-8 shadow-sm hover:shadow-md transition-all border border-slate-200/60 group">
+            <div class="w-12 h-12 bg-slate-900 text-brandOrange rounded-2xl flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors shadow-md">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Construction</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Réalisation de bâtiments neufs, gros œuvre et structures solides aux normes professionnelles.</p>
+          </div>
+
+          <!-- 2. Vente de matériaux -->
+          <div class="bg-white rounded-[2rem] p-8 shadow-sm hover:shadow-md transition-all border border-slate-200/60 group">
+            <div class="w-12 h-12 bg-slate-900 text-brandOrange rounded-2xl flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors shadow-md">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Vente de Matériaux</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Fourniture de matériaux de construction rigoureusement sélectionnés pour la durabilité de vos chantiers.</p>
+          </div>
+
+          <!-- 3. Tuff -->
+          <div class="bg-white rounded-[2rem] p-8 shadow-sm hover:shadow-md transition-all border border-slate-200/60 group">
+            <div class="w-12 h-12 bg-slate-900 text-brandOrange rounded-2xl flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors shadow-md">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Tuff</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Travaux de remblaiement, d'aménagement et fourniture de tuff de qualité pour fondations et sols.</p>
+          </div>
+
+          <!-- 4. Carrelage -->
+          <div class="bg-white rounded-[2rem] p-8 shadow-sm hover:shadow-md transition-all border border-slate-200/60 group">
+            <div class="w-12 h-12 bg-slate-900 text-brandOrange rounded-2xl flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors shadow-md">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Carrelage</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Pose professionnelle de carreaux, faïences et dallages pour sols et murs avec alignements parfaits.</p>
+          </div>
+
+          <!-- 5. Gyproc -->
+          <div class="bg-white rounded-[2rem] p-8 shadow-sm hover:shadow-md transition-all border border-slate-200/60 group">
+            <div class="w-12 h-12 bg-slate-900 text-brandOrange rounded-2xl flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors shadow-md">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Gyproc (Placo)</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Installation de faux plafonds, cloisons sèches et aménagements intérieurs design.</p>
+          </div>
+
+          <!-- 6. Peinture -->
+          <div class="bg-white rounded-[2rem] p-8 shadow-sm hover:shadow-md transition-all border border-slate-200/60 group">
+            <div class="w-12 h-12 bg-slate-900 text-brandOrange rounded-2xl flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors shadow-md">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.3l.01-.01"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Peinture</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Application de peintures intérieures et extérieures pour protéger et embellir vos surfaces.</p>
+          </div>
+
+          <!-- 7. Mastique -->
+          <div class="bg-white rounded-[2rem] p-8 shadow-sm hover:shadow-md transition-all border border-slate-200/60 group">
+            <div class="w-12 h-12 bg-slate-900 text-brandOrange rounded-2xl flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors shadow-md">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Mastique</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Travaux d'enduit, lissage des murs et préparation parfaite des surfaces.</p>
+          </div>
+
+          <!-- 8. Vitrillage -->
+          <div class="bg-white rounded-[2rem] p-8 shadow-sm hover:shadow-md transition-all border border-slate-200/60 group">
+            <div class="w-12 h-12 bg-slate-900 text-brandOrange rounded-2xl flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors shadow-md">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Vitrillage</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Pose et installation de vitres, baies vitrées et éléments en verre sécurisé.</p>
+          </div>
+
+          <!-- 9. Bogamiste -->
+          <div class="bg-white rounded-[2rem] p-8 shadow-sm hover:shadow-md transition-all border border-slate-200/60 group">
+            <div class="w-12 h-12 bg-slate-900 text-brandOrange rounded-2xl flex items-center justify-center mb-6 group-hover:bg-brandOrange group-hover:text-white transition-colors shadow-md">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+            </div>
+            <h3 class="font-extrabold text-lg text-slate-900 mb-2">Bogamiste</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Aménagement paysager, espaces verts et mise en valeur esthétique des abords.</p>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- Section Pourquoi l'ATP / À Propos -->
+    <section class="py-24 bg-white" id="apropos">
+      <div class="max-w-7xl mx-auto px-6 sm:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-16">
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 mb-3">The Easiest Method To Find A House</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Professional association of technical experts dedicated to building excellence.</p>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div class="bg-slate-50 rounded-[2rem] p-8 border border-slate-100 text-center">
+            <div class="w-14 h-14 bg-slate-900 text-brandOrange rounded-full flex items-center justify-center mx-auto mb-6 shadow-md">👷</div>
+            <h3 class="font-extrabold text-lg mb-2">Expertise Technique</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Une équipe de techniciens qualifiés et expérimentés pour chaque corps de métier.</p>
+          </div>
+          <div class="bg-slate-50 rounded-[2rem] p-8 border border-slate-100 text-center">
+            <div class="w-14 h-14 bg-slate-900 text-brandOrange rounded-full flex items-center justify-center mx-auto mb-6 shadow-md">🛡️</div>
+            <h3 class="font-extrabold text-lg mb-2">Qualité Garantie</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Normes de construction strictes et matériaux de premier choix contrôlés.</p>
+          </div>
+          <div class="bg-slate-50 rounded-[2rem] p-8 border border-slate-100 text-center">
+            <div class="w-14 h-14 bg-slate-900 text-brandOrange rounded-full flex items-center justify-center mx-auto mb-6 shadow-md">🕒</div>
+            <h3 class="font-extrabold text-lg mb-2">Respect des Délais</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Suivi rigoureux et exécution dans les délais impartis pour chaque chantier.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section Contact -->
+    <section class="py-24 bg-slate-950 text-white rounded-[3rem] mx-2 sm:mx-4 mb-12 relative overflow-hidden" id="contact">
+      <div class="max-w-7xl mx-auto px-6 sm:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        <div>
+          <h2 class="text-2xl sm:text-4xl font-extrabold mb-4">CONTACTEZ L'ATP</h2>
+          <p class="text-sm text-slate-400 mb-6">Prêt à démarrer votre projet de construction ou de rénovation ? Échangez directement avec nos techniciens.</p>
+          <div class="space-y-3 text-xs text-slate-300">
+            <p class="flex items-center gap-3">☎ +243 990 255 128</p>
+            <p class="flex items-center gap-3">✉ contact@atp-btp.com</p>
+          </div>
+        </div>
+
+        <div class="bg-white text-slate-900 rounded-[2.5rem] p-8 shadow-2xl">
+          <form class="space-y-4" id="contactForm">
+            <input id="nom" name="nom" placeholder="Votre Nom" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brandOrange focus:outline-none text-xs">
+            <input id="email" name="email" type="email" placeholder="Votre Email" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brandOrange focus:outline-none text-xs">
+            <input id="telephone" name="telephone" type="tel" placeholder="Téléphone" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brandOrange focus:outline-none text-xs">
+            <textarea id="message" name="message" placeholder="Votre message..." rows="3" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brandOrange focus:outline-none text-xs resize-none"></textarea>
+            <button class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-4 rounded-xl shadow-md transition-colors uppercase tracking-wider" type="submit">Envoyer</button>
+            <p class="form-feedback text-xs text-emerald-600 font-medium text-center pt-2" id="formFeedback" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Dashboard ERP -->
+  <div id="dashboardModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 text-white rounded-[2rem] max-w-4xl w-full max-h-[90vh] overflow-y-auto border border-slate-800 p-8 shadow-2xl">
+      <div class="flex items-center justify-between pb-6 border-b border-slate-800 mb-6">
+        <h3 class="text-lg font-extrabold text-brandOrange">Espace Gestion ERP - ATP</h3>
+        <button onclick="toggleDashboard()" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+        <div class="bg-slate-800 p-4 rounded-2xl"><span class="text-xs text-slate-400 block">Chantiers</span><span class="text-2xl font-bold">12</span></div>
+        <div class="bg-slate-800 p-4 rounded-2xl"><span class="text-xs text-slate-400 block">Techniciens</span><span class="text-2xl font-bold text-brandOrange">48</span></div>
+        <div class="bg-slate-800 p-4 rounded-2xl"><span class="text-xs text-slate-400 block">Devis</span><span class="text-2xl font-bold text-amber-400">7</span></div>
+        <div class="bg-slate-800 p-4 rounded-2xl"><span class="text-xs text-slate-400 block">Livrés</span><span class="text-2xl font-bold text-emerald-400">94%</span></div>
+      </div>
+      <div class="text-right">
+        <button onclick="toggleDashboard()" class="bg-brandOrange text-white text-xs font-bold px-5 py-2.5 rounded-full">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white text-slate-500 py-12 border-t border-slate-100 text-xs">
+    <div class="max-w-7xl mx-auto px-6 sm:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+      <p>© <span id="year"></span> ATP - Association des Techniciens Professionnels. Tous droits réservés.</p>
+      <div class="flex gap-6">
+        <a href="#contact" class="hover:text-slate-900 transition-colors">Privacy</a>
+        <a href="#contact" class="hover:text-slate-900 transition-colors">Terms</a>
+        <a href="#contact" class="hover:text-slate-900 transition-colors">Contacts</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    function toggleDashboard() {
+      document.getElementById('dashboardModal').classList.toggle('hidden');
+    }
+    document.getElementById('contactForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const name = event.currentTarget.elements.nom.value.trim();
+      document.getElementById('formFeedback').textContent = `Merci ${name} ! Votre message a bien été envoyé.`;
+      event.currentTarget.reset();
+    });
+  </script>
+</body>
+</html>

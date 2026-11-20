@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#e2e8f0"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient>
+    <linearGradient id="bag" x2="0" y2="1"><stop stop-color="#fafaf9"/><stop offset="1" stop-color="#d6d3d1"/></linearGradient>
+  </defs>
+  <rect width="640" height="420" fill="url(#bg)"/>
+  <circle cx="520" cy="80" r="95" fill="#fff" opacity=".22"/>
+  <ellipse cx="320" cy="355" rx="190" ry="25" fill="#64748b" opacity=".24"/>
+  <path d="m205 119 42-31h148l42 31 18 215H187z" fill="#94a3b8" opacity=".55"/>
+  <path d="m222 111 33-24h142l31 24 13 225H208z" fill="url(#bag)" stroke="#64748b" stroke-width="4"/>
+  <path d="M239 123h172v31H239z" fill="#f97316"/>
+  <path d="M239 174h172v92H239z" fill="#1e293b"/>
+  <path d="M260 194h130M260 211h130M260 228h106" stroke="#fff" stroke-width="5" opacity=".8"/>
+  <text x="325" y="252" fill="#fff" font-family="Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle">CIMENT</text>
+  <path d="m265 280 60-10 60 10v28l-60 12-60-12z" fill="#f97316" opacity=".9"/>
+  <text x="325" y="300" fill="#fff" font-family="Arial,sans-serif" font-size="13" font-weight="700" text-anchor="middle">MATÉRIAU</text>
+  <text x="320" y="385" fill="#334155" font-family="Arial,sans-serif" font-size="18" font-weight="700" text-anchor="middle">POUR VOS TRAVAUX</text>
+</svg>

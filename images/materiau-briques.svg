@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#ffedd5"/><stop offset="1" stop-color="#fed7aa"/></linearGradient>
+    <linearGradient id="brick" x2="0" y2="1"><stop stop-color="#ea8756"/><stop offset="1" stop-color="#b84927"/></linearGradient>
+  </defs>
+  <rect width="640" height="420" fill="url(#bg)"/>
+  <circle cx="120" cy="84" r="78" fill="#fff" opacity=".26"/>
+  <ellipse cx="320" cy="351" rx="205" ry="26" fill="#9a3412" opacity=".2"/>
+  <g stroke="#8f351f" stroke-width="5" stroke-linejoin="round">
+    <path d="m160 276 160-44 160 44-160 48z" fill="#9a3412"/>
+    <path d="m160 221 160-44 160 44-160 48z" fill="url(#brick)"/>
+    <path d="m160 221v55l160 48v-55z" fill="#c75b34"/>
+    <path d="m480 221v55l-160 48v-55z" fill="#a84327"/>
+    <path d="m205 168 115-32 115 32-115 35z" fill="url(#brick)"/>
+    <path d="m205 168v53l115 35v-53z" fill="#c75b34"/>
+    <path d="m435 168v53l-115 35v-53z" fill="#a84327"/>
+    <path d="m247 111 73-21 73 21-73 23z" fill="#e88a5e"/>
+    <path d="m247 111v57l73 23v-57z" fill="#c75b34"/>
+    <path d="m393 111v57l-73 23v-57z" fill="#a84327"/>
+  </g>
+  <text x="320" y="387" fill="#7c2d12" font-family="Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">BRIQUES DE CONSTRUCTION</text>
+</svg>
