@@ -6,9 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS"
 };
 
-const allowedRoles = new Set([
-  "admin", "manager", "commercial", "site_manager", "storekeeper", "accountant"
-]);
+const allowedRoles = new Set(["manager", "secretary"]);
 
 function respond(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -60,7 +58,8 @@ Deno.serve(async (request) => {
     !callerProfile?.data ||
     callerProfile.data.active !== true ||
     callerProfile.data.role !== "admin" ||
-    callerProfile.data.email !== caller.email
+    callerProfile.data.email !== caller.email ||
+    caller.app_metadata?.mustChangePassword === true
   ) {
     return respond({ error: "Cette action est réservée à un administrateur actif." }, 403);
   }
@@ -79,7 +78,7 @@ Deno.serve(async (request) => {
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const role = typeof body.role === "string" ? body.role : "";
-  const employeeId = typeof body.employeeId === "string" ? body.employeeId.trim() : "";
+  const password = typeof body.password === "string" ? body.password : "";
   if (name.length < 2 || name.length > 100) {
     return respond({ error: "Le nom complet doit contenir entre 2 et 100 caractères." }, 400);
   }
@@ -87,58 +86,23 @@ Deno.serve(async (request) => {
     return respond({ error: "Saisissez une adresse e-mail valide." }, 400);
   }
   if (!allowedRoles.has(role)) return respond({ error: "Le rôle sélectionné est invalide." }, 400);
-  if (role === "site_manager" && !employeeId) {
-    return respond({ error: "Associez le chef de chantier à une fiche employé." }, 400);
-  }
-  if (employeeId) {
-    const { data: employee, error: employeeError } = await adminClient
-      .from("app_records")
-      .select("data")
-      .eq("collection_name", "employees")
-      .eq("record_id", employeeId)
-      .maybeSingle();
-    if (employeeError) {
-      console.error("Échec de vérification de la fiche employé.", employeeError);
-      return respond({ error: "Impossible de vérifier la fiche employé." }, 500);
-    }
-    if (!employee || employee.data?.active === false) {
-      return respond({ error: "La fiche employé sélectionnée est absente ou inactive." }, 400);
-    }
+  if (password.length < 12 || password.length > 128) {
+    return respond({ error: "Le mot de passe provisoire doit contenir entre 12 et 128 caractères." }, 400);
   }
 
-  const origin = request.headers.get("Origin");
-  const configuredSiteUrl = Deno.env.get("APP_SITE_URL");
-  let redirectBase = configuredSiteUrl;
-  if (!redirectBase && origin) {
-    try {
-      const requestOrigin = new URL(origin);
-      if (["localhost", "127.0.0.1"].includes(requestOrigin.hostname)) redirectBase = origin;
-    } catch {
-      return respond({ error: "L’origine de la requête n’est pas une URL valide." }, 400);
-    }
-  }
-  if (!redirectBase) {
-    return respond({ error: "Configurez APP_SITE_URL pour le domaine de production." }, 500);
-  }
-  let redirectTo: string;
-  try {
-    const redirectUrl = new URL("/index.html#admin", redirectBase);
-    if (redirectUrl.protocol !== "https:" && redirectUrl.hostname !== "localhost" && redirectUrl.hostname !== "127.0.0.1") {
-      return respond({ error: "L’URL de retour doit utiliser HTTPS." }, 400);
-    }
-    redirectTo = redirectUrl.toString();
-  } catch {
-    return respond({ error: "APP_SITE_URL n’est pas une URL valide." }, 500);
-  }
-
-  const { data: inviteResult, error: inviteError } = await adminClient.auth.admin
-    .inviteUserByEmail(email, { data: { name }, redirectTo });
-  const invitedUser = inviteResult?.user;
-  if (inviteError || !invitedUser) {
-    const reason = inviteError?.message || "";
+  const { data: createResult, error: createError } = await adminClient.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { name },
+    app_metadata: { mustChangePassword: true }
+  });
+  const createdUser = createResult?.user;
+  if (createError || !createdUser) {
+    const reason = createError?.message || "";
     const message = /already|exists|registered/i.test(reason)
       ? "Un compte existe déjà pour cette adresse e-mail."
-      : reason || "Supabase n’a pas créé le compte invité.";
+      : reason || "Supabase n’a pas créé le compte collaborateur.";
     return respond({ error: message }, 400);
   }
 
@@ -146,7 +110,6 @@ Deno.serve(async (request) => {
     name,
     email,
     role,
-    employeeId: employeeId || null,
     active: true,
     createdBy: caller.id,
     createdAt: new Date().toISOString()
@@ -155,15 +118,15 @@ Deno.serve(async (request) => {
     .from("app_records")
     .insert({
       collection_name: "userProfiles",
-      record_id: invitedUser.id,
+      record_id: createdUser.id,
       data: profileData
     });
   if (insertError) {
-    const { error: rollbackError } = await adminClient.auth.admin.deleteUser(invitedUser.id);
+    const { error: rollbackError } = await adminClient.auth.admin.deleteUser(createdUser.id);
     if (rollbackError) console.error("Échec du nettoyage après création de profil incomplète.", rollbackError);
     console.error("Échec de création du profil invité.", insertError);
-    return respond({ error: "Le profil n’a pas pu être enregistré. L’invitation a été annulée si possible." }, 500);
+    return respond({ error: "Le profil n’a pas pu être enregistré. La création du compte a été annulée si possible." }, 500);
   }
 
-  return respond({ email, userId: invitedUser.id });
+  return respond({ email, userId: createdUser.id });
 });

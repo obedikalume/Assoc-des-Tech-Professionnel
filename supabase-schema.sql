@@ -65,6 +65,7 @@ as $$
       and profile.data->>'active' = 'true'
       and profile.data->>'email' = auth.jwt()->>'email'
       and profile.data->>'role' = any(required_roles)
+      and coalesce(auth.jwt()->'app_metadata'->>'mustChangePassword', 'false') <> 'true'
   );
 $$;
 
@@ -109,7 +110,7 @@ as $$
     when record_collection in ('categories', 'services', 'serviceImages', 'heroSlides') then true
     when record_collection = 'products' then
       record_data->>'active' = 'true'
-      or public.has_app_role(array['admin', 'manager', 'commercial', 'site_manager', 'storekeeper', 'accountant'])
+      or public.has_app_role(array['admin', 'manager', 'secretary'])
     when record_collection = 'news' then
       public.has_app_role(array['admin'])
       or (
@@ -121,28 +122,72 @@ as $$
           'infinity'::timestamptz
         ) > now()
       )
-    when record_collection in ('clients', 'quotes') then
-      public.has_app_role(array['admin', 'manager', 'commercial', 'accountant'])
-    when record_collection = 'employees' then
+    when record_collection in ('clients', 'quotes', 'employees', 'suppliers', 'projects', 'tasks', 'expenses') then false
+    when record_collection in ('purchases', 'supplierPayments') then
       public.has_app_role(array['admin', 'manager'])
-      or (public.has_app_role(array['site_manager']) and record_id = public.current_employee_id())
-    when record_collection = 'suppliers' then
-      public.has_app_role(array['admin', 'manager', 'storekeeper', 'accountant'])
-    when record_collection = 'projects' then
-      public.has_app_role(array['admin', 'manager', 'commercial'])
-      or (public.has_app_role(array['site_manager']) and record_data->>'leadId' = public.current_employee_id())
-    when record_collection = 'tasks' then
-      public.has_app_role(array['admin', 'manager'])
-      or (public.has_app_role(array['site_manager']) and record_data->>'assigneeId' = public.current_employee_id())
-    when record_collection in ('purchases', 'supplierPayments', 'sales', 'invoices', 'payments', 'inventory', 'movements', 'debts', 'debtPayments') then
-      public.has_app_role(array['admin', 'manager', 'storekeeper', 'accountant', 'site_manager'])
-    when record_collection = 'expenses' then
-      public.has_app_role(array['admin', 'manager', 'accountant'])
+    when record_collection in ('sales', 'invoices', 'payments', 'debts', 'debtPayments') then
+      public.has_app_role(array['admin', 'manager', 'secretary'])
+    when record_collection in ('inventory', 'movements') then
+      public.has_app_role(array['admin', 'manager', 'secretary'])
     when record_collection = 'activityLogs' then
-      public.has_app_role(array['admin', 'manager', 'accountant'])
+      public.has_app_role(array['admin', 'manager', 'secretary'])
     else false
   end;
 $$;
+
+create or replace function public.valid_shop_sale(sale_data jsonb)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select case
+    when sale_data is null
+      or sale_data->>'saleType' is null
+      or sale_data->>'saleType' not in ('retail', 'wholesale')
+      or sale_data->>'currency' is null then false
+    when jsonb_typeof(sale_data->'lines') is distinct from 'array' then false
+    when jsonb_array_length(sale_data->'lines') = 0 then false
+    else not exists (
+      select 1
+      from jsonb_array_elements(sale_data->'lines') as sale_line(value)
+      left join public.app_records product
+        on product.collection_name = 'products'
+        and product.record_id = sale_line.value->>'productId'
+      where product.record_id is null
+        or product.data->>'active' is distinct from 'true'
+        or product.data->>'currency' is distinct from sale_data->>'currency'
+        or sale_line.value->>'unitPrice' is null
+        or sale_line.value->>'quantity' is null
+        or (sale_line.value->>'quantity')::numeric <= 0
+        or (sale_line.value->>'unitPrice')::numeric < 0
+        or case
+          when sale_data->>'saleType' = 'wholesale'
+            then nullif(product.data->>'wholesalePrice', '')::numeric
+          else coalesce(
+            nullif(product.data->>'retailPrice', '')::numeric,
+            nullif(product.data->>'price', '')::numeric
+          )
+        end is null
+        or (sale_line.value->>'unitPrice')::numeric is distinct from case
+          when sale_data->>'saleType' = 'wholesale'
+            then nullif(product.data->>'wholesalePrice', '')::numeric
+          else coalesce(
+            nullif(product.data->>'retailPrice', '')::numeric,
+            nullif(product.data->>'price', '')::numeric
+          )
+        end
+        or nullif(sale_data->>'total', '')::numeric is distinct from (
+          select round(sum(
+            (line.value->>'quantity')::numeric * (line.value->>'unitPrice')::numeric
+          ), 2)
+          from jsonb_array_elements(sale_data->'lines') as line(value)
+        )
+    )
+  end;
+$$;
+revoke all on function public.valid_shop_sale(jsonb) from public, anon, authenticated;
 
 create or replace function public.can_insert_app_record(record_collection text, record_id text, record_data jsonb)
 returns boolean
@@ -166,25 +211,45 @@ as $$
         )
       )
       or public.has_app_role(array['admin'])
-    when record_collection in ('clients', 'quotes') then public.has_app_role(array['admin', 'manager', 'commercial'])
-    when record_collection = 'employees' then public.has_app_role(array['admin', 'manager'])
-    when record_collection = 'suppliers' then public.has_app_role(array['admin', 'manager', 'storekeeper'])
-    when record_collection = 'projects' then public.has_app_role(array['admin', 'manager', 'commercial'])
-    when record_collection = 'tasks' then
+    when record_collection in ('clients', 'quotes', 'employees', 'suppliers', 'projects', 'tasks', 'expenses') then false
+    when record_collection in ('purchases', 'supplierPayments') then
       public.has_app_role(array['admin', 'manager'])
-      or (public.has_app_role(array['site_manager']) and record_data->>'assigneeId' = public.current_employee_id())
-    when record_collection in ('purchases', 'supplierPayments', 'sales', 'invoices', 'payments', 'debts', 'debtPayments') then
-      public.has_app_role(array['admin', 'manager', 'storekeeper', 'accountant'])
-    when record_collection = 'expenses' then public.has_app_role(array['admin', 'manager', 'accountant'])
+    when record_collection = 'sales' then
+      public.has_app_role(array['admin', 'manager', 'secretary'])
+      and public.valid_shop_sale(record_data)
+    when record_collection in ('invoices', 'payments', 'debts', 'debtPayments') then
+      public.has_app_role(array['admin', 'manager', 'secretary'])
     when record_collection = 'activityLogs' then
       record_data->>'actorUid' = auth.uid()::text
-      and public.has_app_role(array['admin', 'manager', 'commercial', 'site_manager', 'storekeeper', 'accountant'])
-    when record_collection = 'categories' then public.has_app_role(array['admin', 'manager', 'storekeeper'])
-    when record_collection = 'services' then public.has_app_role(array['admin', 'manager', 'commercial'])
-    when record_collection = 'products' then public.has_app_role(array['admin', 'manager', 'storekeeper'])
-    when record_collection = 'inventory' then public.has_app_role(array['admin', 'manager', 'storekeeper'])
-    when record_collection = 'movements' then public.has_app_role(array['admin', 'manager', 'site_manager', 'storekeeper'])
-    when record_collection in ('serviceImages', 'news', 'heroSlides') then public.has_app_role(array['admin'])
+      and public.has_app_role(array['admin', 'manager', 'secretary'])
+    when record_collection = 'categories' then public.has_app_role(array['admin'])
+    when record_collection = 'services' then public.has_app_role(array['admin'])
+    when record_collection = 'products' then public.has_app_role(array['admin'])
+    when record_collection = 'inventory' then public.has_app_role(array['admin', 'manager', 'secretary'])
+    when record_collection = 'movements' then public.has_app_role(array['admin', 'manager', 'secretary'])
+    when record_collection in ('serviceImages', 'news') then public.has_app_role(array['admin'])
+    -- Count visible built-ins and custom images together against the six-slide limit.
+    when record_collection = 'heroSlides' then
+      public.has_app_role(array['admin'])
+      and (
+        record_id in ('default-hero', 'default-hero-1', 'default-hero-2', 'default-hero-3')
+        or (
+          4 - (
+            select count(*)
+            from public.app_records
+            where collection_name = 'heroSlides'
+              and app_records.record_id in ('default-hero', 'default-hero-1', 'default-hero-2', 'default-hero-3')
+              and app_records.data->>'deleted' = 'true'
+          ) + (
+            select count(*)
+            from public.app_records
+            where collection_name = 'heroSlides'
+              and app_records.record_id not in ('default-hero', 'default-hero-1', 'default-hero-2', 'default-hero-3')
+              and nullif(app_records.data->>'imageUrl', '') is not null
+              and app_records.data->>'deleted' is distinct from 'true'
+          ) < 6
+        )
+      )
     else false
   end;
 $$;
@@ -207,42 +272,28 @@ as $$
       or (
         auth.uid() is not null
         and record_id = auth.uid()::text
-        and after_data ? 'lastLoginAt'
-        and public.changed_app_record_keys(before_data, after_data) <@ array['lastLoginAt']
-      )
-    when record_collection in ('clients', 'quotes') then public.has_app_role(array['admin', 'manager', 'commercial'])
-    when record_collection = 'employees' then public.has_app_role(array['admin', 'manager'])
-    when record_collection = 'suppliers' then public.has_app_role(array['admin', 'manager', 'storekeeper'])
-    when record_collection = 'projects' then
-      public.has_app_role(array['admin', 'manager', 'commercial'])
-      or (
-        public.has_app_role(array['site_manager'])
-        and before_data->>'leadId' = public.current_employee_id()
-        and after_data->>'leadId' = before_data->>'leadId'
-        and after_data->>'progress' is not null
-        and (after_data->>'progress')::numeric between 0 and 100
+        and before_data->>'email' = auth.jwt()->>'email'
+        and before_data->>'active' = 'true'
+        and before_data->>'role' = any(array['admin', 'manager', 'secretary'])
+        and after_data->>'email' is not distinct from before_data->>'email'
+        and after_data->>'active' is not distinct from before_data->>'active'
+        and after_data->>'role' is not distinct from before_data->>'role'
+        and coalesce(auth.jwt()->'app_metadata'->>'mustChangePassword', 'false') <> 'true'
         and public.changed_app_record_keys(before_data, after_data)
-          <@ array['startDate', 'dueDate', 'status', 'progress', 'notes', 'updatedAt']
+          <@ array['name', 'phone', 'profilePhotoPath', 'lastLoginAt']
       )
-    when record_collection = 'tasks' then
+    when record_collection in ('clients', 'quotes', 'employees', 'suppliers', 'projects', 'tasks', 'expenses') then false
+    when record_collection in ('purchases', 'supplierPayments') then
       public.has_app_role(array['admin', 'manager'])
-      or (
-        public.has_app_role(array['site_manager'])
-        and before_data->>'assigneeId' = public.current_employee_id()
-        and after_data->>'assigneeId' = before_data->>'assigneeId'
-        and after_data->>'projectId' = before_data->>'projectId'
-        and public.changed_app_record_keys(before_data, after_data)
-          <@ array['title', 'description', 'dueDate', 'status', 'notes', 'updatedAt']
-      )
-    when record_collection in ('purchases', 'supplierPayments', 'sales', 'invoices', 'payments', 'debts', 'debtPayments') then
-      public.has_app_role(array['admin', 'manager', 'storekeeper', 'accountant'])
-    when record_collection = 'expenses' then
-      public.has_app_role(array['admin', 'manager', 'accountant'])
-      and after_data->>'createdBy' = before_data->>'createdBy'
-    when record_collection = 'categories' then public.has_app_role(array['admin', 'manager', 'storekeeper'])
-    when record_collection = 'services' then public.has_app_role(array['admin', 'manager', 'commercial'])
-    when record_collection = 'products' then public.has_app_role(array['admin', 'manager', 'storekeeper'])
-    when record_collection = 'inventory' then public.has_app_role(array['admin', 'manager', 'site_manager', 'storekeeper'])
+    when record_collection = 'sales' then
+      public.has_app_role(array['admin', 'manager', 'secretary'])
+      and public.valid_shop_sale(after_data)
+    when record_collection in ('invoices', 'payments', 'debts', 'debtPayments') then
+      public.has_app_role(array['admin', 'manager', 'secretary'])
+    when record_collection = 'categories' then public.has_app_role(array['admin'])
+    when record_collection = 'services' then public.has_app_role(array['admin'])
+    when record_collection = 'products' then public.has_app_role(array['admin'])
+    when record_collection = 'inventory' then public.has_app_role(array['admin', 'manager', 'secretary'])
     when record_collection in ('serviceImages', 'news', 'heroSlides') then public.has_app_role(array['admin'])
     else false
   end;
@@ -423,7 +474,7 @@ create policy atp_public_images_insert on storage.objects
 for insert to authenticated
 with check (
   bucket_id = 'atp-public'
-  and public.has_app_role(array['admin', 'manager', 'storekeeper'])
+  and public.has_app_role(array['admin'])
 );
 
 drop policy if exists atp_public_images_update on storage.objects;
@@ -431,11 +482,11 @@ create policy atp_public_images_update on storage.objects
 for update to authenticated
 using (
   bucket_id = 'atp-public'
-  and public.has_app_role(array['admin', 'manager', 'storekeeper'])
+  and public.has_app_role(array['admin'])
 )
 with check (
   bucket_id = 'atp-public'
-  and public.has_app_role(array['admin', 'manager', 'storekeeper'])
+  and public.has_app_role(array['admin'])
 );
 
 drop policy if exists atp_public_images_delete on storage.objects;
@@ -443,7 +494,57 @@ create policy atp_public_images_delete on storage.objects
 for delete to authenticated
 using (
   bucket_id = 'atp-public'
-  and public.has_app_role(array['admin', 'manager', 'storekeeper'])
+  and public.has_app_role(array['admin'])
+);
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('atp-profiles', 'atp-profiles', false, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
+on conflict (id) do update
+set public = false,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists atp_profile_images_read on storage.objects;
+create policy atp_profile_images_read on storage.objects
+for select to authenticated
+using (
+  bucket_id = 'atp-profiles'
+  and (
+    (name like auth.uid()::text || '/%' and public.has_app_role(array['admin', 'manager', 'secretary']))
+    or public.has_app_role(array['admin'])
+  )
+);
+
+drop policy if exists atp_profile_images_insert on storage.objects;
+create policy atp_profile_images_insert on storage.objects
+for insert to authenticated
+with check (
+  bucket_id = 'atp-profiles'
+  and name like auth.uid()::text || '/%'
+  and public.has_app_role(array['admin', 'manager', 'secretary'])
+);
+
+drop policy if exists atp_profile_images_update on storage.objects;
+create policy atp_profile_images_update on storage.objects
+for update to authenticated
+using (
+  bucket_id = 'atp-profiles'
+  and name like auth.uid()::text || '/%'
+  and public.has_app_role(array['admin', 'manager', 'secretary'])
+)
+with check (
+  bucket_id = 'atp-profiles'
+  and name like auth.uid()::text || '/%'
+  and public.has_app_role(array['admin', 'manager', 'secretary'])
+);
+
+drop policy if exists atp_profile_images_delete on storage.objects;
+create policy atp_profile_images_delete on storage.objects
+for delete to authenticated
+using (
+  bucket_id = 'atp-profiles'
+  and name like auth.uid()::text || '/%'
+  and public.has_app_role(array['admin', 'manager', 'secretary'])
 );
 
 grant execute on function public.has_app_role(text[]) to anon, authenticated;

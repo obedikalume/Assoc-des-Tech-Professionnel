@@ -2,3 +2,6 @@ project_id = "llpvwykkwbjzfudcghne"
 
 [functions.admin-invite-user]
 verify_jwt = true
+
+[functions.complete-collaborator-password]
+verify_jwt = true

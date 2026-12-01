@@ -1,10 +1,13 @@
 import {
-  addDoc, collection, configured, deleteDoc, deleteObject, doc, getAuth, getDocs,
+  addDoc, collection, configured, deleteDoc, deleteObject, deleteProfileImage, doc, getAuth, getDocs,
   getDoc, getDownloadURL, getStorage, limit, onAuthStateChanged, orderBy, query,
   ref, runTransaction, sendPasswordResetEmail, serverTimestamp,
   registerPublicVisitor, signInWithEmailAndPassword, signOut, supabaseClient, Timestamp, updateDoc,
-  uploadBytes, where, writeBatch, setDoc
-} from "./supabase-client.js";
+  updatePassword, uploadBytes, uploadProfileImage, getProfileImageURL, verifyCurrentPassword,
+  where, writeBatch, setDoc, discardOfflineConflict, getOfflineQueueState,
+  setOfflineUser, syncOfflineChanges
+} from "./supabase-client.js?v=6";
+import { showToast } from "./notifications.js";
 
 const $ = (id) => document.getElementById(id);
 const VISITOR_ONBOARDING_KEY = "atp-visitor-onboarding-v1";
@@ -12,6 +15,22 @@ const ADMIN_ACCOUNT_KEY = "atp-admin-account-v1";
 const HERO_DB_NAME = "atp-demo-site";
 const HERO_STORE_NAME = "hero-uploads";
 const DEMO_STORE_NAME = "demo-records";
+const MAX_HERO_SLIDES = 6;
+const adminRoleLabels = {
+  admin: "Administrateur",
+  manager: "Gérant",
+  secretary: "Secrétaire"
+};
+const adminTabsByRole = {
+  admin: ["dashboard", "accueil", "services", "realisations", "actualites", "boutique"],
+  manager: ["dashboard", "boutique"],
+  secretary: ["dashboard", "boutique"]
+};
+const shopTabsByRole = {
+  admin: ["catalogue", "stock", "rapport", "historique", "dettes", "operations"],
+  manager: ["catalogue", "stock", "rapport", "historique", "dettes", "operations"],
+  secretary: ["catalogue", "stock", "rapport", "historique", "dettes", "operations"]
+};
 const serviceCategories = [
   "Construction", "Rénovation", "Finitions", "Matériaux", "Carrelage", "Gyproc",
   "Peinture", "Vitrerie", "Menuiserie", "Aménagement extérieur"
@@ -54,6 +73,7 @@ const starterImages = [
 const inventoryTypes = {
   entry: "Entrée de stock",
   sale: "Vente",
+  sale_cancellation: "Annulation de vente",
   credit: "Vente à crédit",
   correction: "Correction",
   project_issue: "Sortie chantier"
@@ -62,6 +82,9 @@ let auth;
 let db;
 let storage;
 let activeAdmin = null;
+let activeAdminProfile = null;
+let adminProfilePreviewObjectUrl = null;
+let requiredPasswordChangeEmail = "";
 let categories = [];
 let services = [];
 let products = [];
@@ -235,6 +258,8 @@ async function initializeLocalDemoData() {
     await Promise.all(demoProducts.map((product) => saveDemoRecord("products", {
       ...product,
       price: null,
+      retailPrice: null,
+      wholesalePrice: null,
       currency: "USD",
       active: true,
       createdAt: new Date()
@@ -256,8 +281,7 @@ async function loadLocalPublicContent() {
 async function getHeroUploads() {
   if (configured) {
     const snapshot = await getDocs(query(collection(db, "heroSlides"), orderBy("createdAt", "asc")));
-    return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
-      .filter((item) => item.imageUrl);
+    return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
   }
   const database = await openHeroDatabase();
   return new Promise((resolve, reject) => {
@@ -318,20 +342,38 @@ async function saveHeroUpload(slide) {
 }
 
 async function deleteHeroUpload(id) {
+  const isDefaultSlide = defaultHeroSlides().some((slide) => slide.id === id);
   if (configured) {
     const reference = doc(db, "heroSlides", id);
     const snapshot = await getDoc(reference);
-    if (!snapshot.exists()) return;
-    const slide = snapshot.data();
-    if (slide.imagePath) await deleteObject(ref(storage, slide.imagePath));
-    await deleteDoc(reference);
-    return;
+    const storedSlide = snapshot.exists() ? snapshot.data() : null;
+    if (isDefaultSlide) {
+      await setDoc(reference, {
+        deleted: true,
+        createdAt: storedSlide?.createdAt || serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    } else {
+      if (!storedSlide) return { warning: "" };
+      await deleteDoc(reference);
+    }
+    if (storedSlide?.imagePath) {
+      try {
+        await deleteObject(ref(storage, storedSlide.imagePath));
+      } catch (error) {
+        console.error("L’image a été retirée du carrousel, mais le fichier stocké n’a pas pu être supprimé.", error);
+        return { warning: "Image retirée du carrousel, mais le fichier stocké n’a pas pu être supprimé." };
+      }
+    }
+    return { warning: "" };
   }
   const database = await openHeroDatabase();
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(HERO_STORE_NAME, "readwrite");
-    transaction.objectStore(HERO_STORE_NAME).delete(id);
-    transaction.oncomplete = () => resolve();
+    const store = transaction.objectStore(HERO_STORE_NAME);
+    if (isDefaultSlide) store.put({ id, deleted: true, createdAt: Date.now() });
+    else store.delete(id);
+    transaction.oncomplete = () => resolve({ warning: "" });
     transaction.onerror = () => reject(transaction.error || new Error("Impossible de supprimer cette image."));
     transaction.onabort = () => reject(transaction.error || new Error("La suppression de cette image a été annulée."));
   });
@@ -352,25 +394,29 @@ async function loadHeroSlides() {
   heroObjectUrls = [];
   const defaults = defaultHeroSlides();
   try {
-    const uploads = configured ? await getHeroUploads() : [];
+    const uploads = await getHeroUploads();
     const toSlide = (item) => {
       const src = configured ? item.imageUrl : URL.createObjectURL(item.image);
       if (!configured) heroObjectUrls.push(src);
       return { id: item.id, src, description: item.description, isDefault: false };
     };
     const uploadedById = new Map(uploads.map((item) => [item.id, item]));
-    const resolvedDefaults = defaults.map((slide) => {
+    const resolvedDefaults = defaults.filter((slide) => uploadedById.get(slide.id)?.deleted !== true).map((slide) => {
       const replacement = uploadedById.get(slide.id);
-      return replacement ? { ...slide, ...toSlide(replacement) } : slide;
+      const hasReplacementImage = configured ? replacement?.imageUrl : replacement?.image;
+      return hasReplacementImage ? { ...slide, ...toSlide(replacement) } : slide;
     });
     const customSlides = uploads
-      .filter((item) => !defaults.some((slide) => slide.id === item.id))
-      .map(toSlide);
+      .filter((item) => !defaults.some((slide) => slide.id === item.id)
+        && item.deleted !== true
+        && (configured ? item.imageUrl : item.image))
+      .map(toSlide)
+      .slice(0, Math.max(0, MAX_HERO_SLIDES - resolvedDefaults.length));
     heroSlides = [...resolvedDefaults, ...customSlides];
     $("adminActionFeedback").textContent = "";
   } catch (error) {
     heroSlides = defaults;
-    if (!configured) showAdminMessage(error.message || "Les images ne peuvent pas être chargées.", true);
+    showAdminMessage(error.message || "Les images ne peuvent pas être chargées.", true);
   }
   renderHeroSlides();
 }
@@ -379,6 +425,7 @@ function renderHeroSlides() {
   $("heroSlider").innerHTML = heroSlides.map((slide, position) => `
     <div class="hero-slide${position === 0 ? " active" : ""}" role="img" aria-label="${escapeHtml(slide.description)}" style="background: linear-gradient(to bottom, rgba(15,23,42,0.82), rgba(15,23,42,0.48)), url('${escapeHtml(slide.src)}') center/cover no-repeat;"></div>
   `).join("");
+  if (!heroSlides.length) $("heroCaption").textContent = "";
   renderHeroImageTargets();
   renderHeroImageList();
   showHeroSlide(Math.min(heroIndex, heroSlides.length - 1));
@@ -389,25 +436,66 @@ function renderHeroImageTargets() {
   const select = $("heroImageTarget");
   if (!select) return;
   const selectedId = select.value;
-  select.innerHTML = `<option value="">Ajouter une nouvelle image</option>${heroSlides.map((slide, index) => `
+  const canAdd = heroSlides.length < MAX_HERO_SLIDES;
+  select.innerHTML = `${canAdd ? '<option value="">Ajouter une nouvelle image</option>' : '<option value="">Limite de 6 images atteinte</option>'}${heroSlides.map((slide, index) => `
     <option value="${escapeHtml(slide.id)}">Remplacer la diapositive ${index + 1} · ${escapeHtml(slide.description)}</option>
   `).join("")}`;
-  if (heroSlides.some((slide) => slide.id === selectedId)) select.value = selectedId;
+  if (heroSlides.some((slide) => slide.id === selectedId)) {
+    select.value = selectedId;
+  } else {
+    select.value = canAdd ? "" : heroSlides[0]?.id || "";
+  }
+  updateHeroLimitStatus();
+}
+
+function updateHeroLimitStatus() {
+  const status = $("heroLimitStatus");
+  const target = $("heroImageTarget");
+  const submit = $("heroImageForm")?.querySelector('button[type="submit"]');
+  const hasReplacement = Boolean(target?.value);
+  if (status) {
+    status.textContent = `${heroSlides.length}/${MAX_HERO_SLIDES} diapositives utilisées`;
+  }
+  if (submit) {
+    submit.disabled = heroSlides.length >= MAX_HERO_SLIDES && !hasReplacement;
+  }
 }
 
 async function renderHeroImageList() {
   const list = $("heroImageList");
   if (!list) return;
   list.innerHTML = heroSlides.map((slide, index) => `
-    <article class="overflow-hidden rounded-2xl border border-slate-700 bg-slate-800">
-      <img src="${escapeHtml(slide.src)}" alt="${escapeHtml(slide.description)}" loading="lazy" class="h-36 w-full object-cover">
-      <div class="p-4">
-        <div class="mb-2 flex items-center justify-between gap-2"><span class="text-[9px] font-bold uppercase tracking-wider text-brandOrange">${slide.isDefault ? "Image du projet" : "Image administrateur"}</span><span class="text-[10px] text-slate-400">Diapositive ${index + 1}</span></div>
-        <p class="text-xs leading-relaxed text-slate-200">${escapeHtml(slide.description)}</p>
-        ${slide.isDefault ? "" : `<button type="button" data-delete-hero="${escapeHtml(slide.id)}" class="mt-3 text-xs font-bold text-red-300 hover:text-red-200"><i class="fa-solid fa-trash-can mr-1" aria-hidden="true"></i>Restaurer l’image d’origine</button>`}
+    <article class="admin-media-card">
+      <button type="button" class="admin-media-preview" data-admin-image-preview data-preview-src="${escapeHtml(slide.src)}" data-preview-title="Diapositive ${index + 1}" data-preview-caption="${escapeHtml(slide.description)}" aria-label="Agrandir l’image : ${escapeHtml(slide.description)}">
+        <img src="${escapeHtml(slide.src)}" alt="${escapeHtml(slide.description)}" loading="lazy">
+        <span><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i>Agrandir</span>
+      </button>
+      <div class="admin-media-card-body">
+        <div class="admin-media-card-meta"><span>${slide.isDefault ? "Image intégrée" : "Ajoutée par l’administration"}</span><strong>Diapositive ${index + 1}</strong></div>
+        <p>${escapeHtml(slide.description)}</p>
+        <button type="button" data-delete-hero="${escapeHtml(slide.id)}" aria-label="Supprimer ${escapeHtml(slide.description)} du carrousel" class="admin-media-danger"><i class="fa-solid fa-trash-can" aria-hidden="true"></i>Retirer du carrousel</button>
       </div>
     </article>
   `).join("");
+}
+
+function openAdminImagePreview(src, title, caption) {
+  if (!src) return;
+  $("adminImagePreview").src = src;
+  $("adminImagePreview").alt = title || "Aperçu de l’image";
+  $("adminImagePreviewTitle").textContent = title || "Aperçu de l’image";
+  $("adminImagePreviewCaption").textContent = caption || "";
+  const modal = $("adminImagePreviewModal");
+  modal.classList.remove("hidden");
+  modal.setAttribute("aria-hidden", "false");
+  $("closeAdminImagePreview").focus();
+}
+
+function closeAdminImagePreview() {
+  const modal = $("adminImagePreviewModal");
+  modal.classList.add("hidden");
+  modal.setAttribute("aria-hidden", "true");
+  $("adminImagePreview").removeAttribute("src");
 }
 
 function setStatus(id, message, isError = false) {
@@ -418,10 +506,139 @@ function setStatus(id, message, isError = false) {
 }
 
 function showAdminMessage(message, isError = false) {
-  const element = $("adminActionFeedback");
-  element.textContent = message;
-  element.classList.toggle("text-red-300", isError);
-  element.classList.toggle("text-emerald-300", !isError);
+  showToast(message, isError);
+}
+
+async function updateOfflineSyncIndicator() {
+  const indicator = $("offlineSyncIndicator");
+  const message = $("offlineSyncMessage");
+  const button = $("offlineSyncButton");
+  const conflictButton = $("offlineConflictButton");
+  try {
+    const state = await getOfflineQueueState();
+    const online = navigator.onLine !== false;
+    indicator.classList.remove("hidden");
+    if (state.conflicts) {
+      const conflict = state.items.find((item) => item.state === "conflict");
+      indicator.dataset.state = "conflict";
+      message.textContent = `Synchronisation bloquée : ${conflict?.error || "conflit à examiner."}`;
+      button.classList.add("hidden");
+      conflictButton.classList.remove("hidden");
+    } else if (!online) {
+      indicator.dataset.state = "offline";
+      message.textContent = state.pending
+        ? `Hors ligne · ${state.pending} modification(s) en attente`
+        : "Hors ligne · données en cache, certaines listes peuvent être partielles";
+      button.classList.add("hidden");
+      conflictButton.classList.add("hidden");
+    } else if (state.pending) {
+      indicator.dataset.state = "pending";
+      message.textContent = `${state.pending} modification(s) à synchroniser`;
+      button.classList.remove("hidden");
+      conflictButton.classList.add("hidden");
+    } else {
+      indicator.classList.add("hidden");
+      button.classList.add("hidden");
+      conflictButton.classList.add("hidden");
+      delete indicator.dataset.state;
+    }
+  } catch (error) {
+    indicator.classList.remove("hidden");
+    indicator.dataset.state = "conflict";
+    message.textContent = `Cache hors ligne indisponible : ${error.message}`;
+    button.classList.add("hidden");
+    conflictButton.classList.add("hidden");
+  }
+}
+
+async function openOfflineConflictReview() {
+  const state = await getOfflineQueueState();
+  const conflict = state.items.find((item) => item.state === "conflict");
+  if (!conflict) throw new Error("Aucun conflit n’est à examiner.");
+  $("offlineConflictMessage").textContent = conflict.error || "La version enregistrée sur le serveur a changé.";
+  $("offlineConflictDetails").textContent = JSON.stringify(conflict.changes.map((change) => ({
+    operation: change.action,
+    collection: change.collection_name,
+    recordId: change.record_id,
+    data: change.data
+  })), null, 2);
+  $("discardOfflineConflict").dataset.conflictId = String(conflict.id);
+  const modal = $("offlineConflictModal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  modal.setAttribute("aria-hidden", "false");
+  $("closeOfflineConflict").focus();
+}
+
+function closeOfflineConflictReview() {
+  const modal = $("offlineConflictModal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+  modal.setAttribute("aria-hidden", "true");
+}
+
+async function synchronizeOfflineChanges(showResult = true) {
+  const button = $("offlineSyncButton");
+  button.disabled = true;
+  try {
+    const before = await getOfflineQueueState();
+    const after = await syncOfflineChanges();
+    if (showResult && after.conflicts) {
+      const conflict = after.items.find((item) => item.state === "conflict");
+      showToast(conflict?.error || "Une modification doit être examinée avant la synchronisation.", true);
+    } else if (showResult && before.pending && !after.pending) {
+      showToast("Toutes les modifications en attente ont été synchronisées.");
+    }
+  } catch (error) {
+    showToast(error.message || "Impossible de synchroniser les modifications.", true);
+  } finally {
+    button.disabled = false;
+    await updateOfflineSyncIndicator();
+  }
+}
+
+function setupOfflineSync() {
+  $("offlineSyncButton").addEventListener("click", () => synchronizeOfflineChanges());
+  $("offlineConflictButton").addEventListener("click", () => {
+    openOfflineConflictReview().catch((error) => showToast(error.message, true));
+  });
+  $("closeOfflineConflict").addEventListener("click", closeOfflineConflictReview);
+  $("closeOfflineConflictSecondary").addEventListener("click", closeOfflineConflictReview);
+  $("offlineConflictModal").addEventListener("click", (event) => {
+    if (event.target === $("offlineConflictModal") && !$("discardOfflineConflict").disabled) {
+      closeOfflineConflictReview();
+    }
+  });
+  $("discardOfflineConflict").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const conflictId = Number(button.dataset.conflictId);
+    if (!Number.isInteger(conflictId)) return;
+    button.disabled = true;
+    try {
+      await discardOfflineConflict(conflictId);
+      closeOfflineConflictReview();
+      showToast("Modification conflictuelle abandonnée. Les données serveur ont été rechargées.");
+      if (navigator.onLine !== false) await synchronizeOfflineChanges(false);
+    } catch (error) {
+      showToast(error.message || "Impossible d’abandonner cette modification.", true);
+    } finally {
+      button.disabled = false;
+      await updateOfflineSyncIndicator();
+    }
+  });
+  window.addEventListener("online", () => synchronizeOfflineChanges(false));
+  window.addEventListener("offline", () => updateOfflineSyncIndicator());
+  window.addEventListener("atp:offline-queue-change", () => updateOfflineSyncIndicator());
+  window.addEventListener("atp:offline-storage-error", (event) => {
+    showToast(event.detail?.message || "Le cache local n’a pas pu être actualisé.", true);
+  });
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./service-worker.js").catch((error) => {
+      console.error("Impossible d’activer le cache de l’application.", error);
+      showToast("Le cache de l’application hors ligne n’a pas pu être activé.", true);
+    });
+  }
+  void updateOfflineSyncIndicator();
 }
 
 function formatPrice(price, currency) {
@@ -432,9 +649,13 @@ function formatPrice(price, currency) {
   return `${amount} ${currency}`;
 }
 
+function getRetailPrice(product) {
+  return product.retailPrice ?? product.price;
+}
+
 function renderProductStockValue() {
   const quantity = Number($("productInitialStock").value);
-  const price = Number($("productPrice").value);
+  const price = Number($("productRetailPrice").value);
   const total = Number.isFinite(quantity) && Number.isFinite(price) ? quantity * price : 0;
   $("productStockValue").textContent = `Valeur du stock de départ : ${formatPrice(total, $("productCurrency").value)}`;
 }
@@ -554,11 +775,13 @@ function renderProducts() {
 
   $("productsGrid").innerHTML = visibleProducts.length ? visibleProducts.map((product) => {
     const category = categories.find((item) => item.id === product.categoryId)?.name || "Matériaux";
-    const hasPrice = Number.isFinite(Number(product.price)) && product.price !== null && product.price !== "";
-    const priceText = hasPrice ? formatPrice(product.price, product.currency) : "Prix sur demande";
-    const message = hasPrice
-      ? `Bonjour ATP, je souhaite commander : ${product.name} (${priceText} / ${product.unit}). Merci de me confirmer la disponibilité.`
-      : `Bonjour ATP, je souhaite connaître le prix et la disponibilité de : ${product.name} (${product.unit}).`;
+    const retailPrice = getRetailPrice(product);
+    const wholesalePrice = product.wholesalePrice;
+    const hasRetailPrice = retailPrice != null && retailPrice !== "" && Number.isFinite(Number(retailPrice));
+    const hasWholesalePrice = wholesalePrice != null && wholesalePrice !== "" && Number.isFinite(Number(wholesalePrice));
+    const retailPriceText = hasRetailPrice ? formatPrice(retailPrice, product.currency) : "Sur demande";
+    const wholesalePriceText = hasWholesalePrice ? formatPrice(wholesalePrice, product.currency) : "Sur demande";
+    const message = `Bonjour ATP, je souhaite commander : ${product.name} (${product.unit}). Prix de détail : ${retailPriceText} ; prix de gros : ${wholesalePriceText}. Merci de confirmer la disponibilité.`;
     const orderUrl = `https://wa.me/243990255128?text=${encodeURIComponent(message)}`;
     return `
       <article class="group w-[290px] shrink-0 overflow-hidden rounded-[1.75rem] border border-slate-100 bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl sm:w-[315px]">
@@ -570,8 +793,11 @@ function renderProducts() {
           <h3 class="font-extrabold text-slate-900">${escapeHtml(product.name)}</h3>
           <p class="mt-2 min-h-10 text-xs leading-relaxed text-slate-500">${escapeHtml(product.description || "")}</p>
           <div class="mt-4 flex items-end justify-between gap-3">
-            <div><p class="text-[10px] uppercase tracking-wider text-slate-400">${hasPrice ? "Prix unitaire" : "Tarif"}</p><p class="mt-1 font-extrabold text-brandOrange">${escapeHtml(priceText)}<span class="ml-1 text-[10px] font-semibold text-slate-500">/ ${escapeHtml(product.unit)}</span></p></div>
-            <a href="${orderUrl}" target="_blank" rel="noopener noreferrer" class="shrink-0 rounded-full bg-slate-900 px-4 py-2.5 text-[10px] font-bold text-white transition-colors hover:bg-emerald-600"><i class="fa-brands fa-whatsapp mr-1" aria-hidden="true"></i>${hasPrice ? "Commander" : "Demander le prix"}</a>
+            <div class="grid grid-cols-2 gap-4">
+              <div><p class="text-[10px] uppercase tracking-wider text-slate-400">Détail</p><p class="mt-1 font-extrabold text-brandOrange">${escapeHtml(retailPriceText)}<span class="ml-1 text-[10px] font-semibold text-slate-500">/ ${escapeHtml(product.unit)}</span></p></div>
+              <div><p class="text-[10px] uppercase tracking-wider text-slate-400">Gros</p><p class="mt-1 font-extrabold text-brandOrange">${escapeHtml(wholesalePriceText)}<span class="ml-1 text-[10px] font-semibold text-slate-500">/ ${escapeHtml(product.unit)}</span></p></div>
+            </div>
+            <a href="${orderUrl}" target="_blank" rel="noopener noreferrer" class="shrink-0 rounded-full bg-slate-900 px-4 py-2.5 text-[10px] font-bold text-white transition-colors hover:bg-emerald-600"><i class="fa-brands fa-whatsapp mr-1" aria-hidden="true"></i>Commander</a>
           </div>
         </div>
       </article>
@@ -634,11 +860,11 @@ function renderCategorySelects() {
   $("productCategory").innerHTML = options || '<option value="">Ajoutez d’abord une catégorie</option>';
 
   $("adminCategories").innerHTML = categories.map((category) => `
-    <div class="flex items-center gap-2 rounded-full bg-slate-800 px-3 py-2 text-xs">
+    <div class="admin-category-chip" role="listitem">
       <span>${escapeHtml(category.name)}</span>
-      <button type="button" data-delete-category="${escapeHtml(category.id)}" aria-label="Supprimer ${escapeHtml(category.name)}" class="text-slate-400 hover:text-red-300"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      ${activeAdmin?.role === "admin" ? `<button type="button" data-delete-category="${escapeHtml(category.id)}" aria-label="Supprimer ${escapeHtml(category.name)}" class="admin-category-remove"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>` : ""}
     </div>
-  `).join("") || '<p class="text-xs text-slate-400">Aucune catégorie enregistrée.</p>';
+  `).join("") || '<p class="admin-category-empty" role="status">Aucune catégorie enregistrée.</p>';
   const serviceOptions = [...new Set([...serviceCategories, ...services.map((service) => service.name)])];
   $("serviceImageCategory").innerHTML = serviceOptions.map((name) =>
     `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`
@@ -959,23 +1185,29 @@ async function loadPublicContent() {
 }
 
 function renderAdminProducts() {
+  const canEditProducts = activeAdmin?.role === "admin";
   const activeProducts = products.slice().sort((left, right) => left.name.localeCompare(right.name, "fr"));
   $("adminProductList").innerHTML = activeProducts.map((product) => `
-    <article class="rounded-2xl border border-slate-700 bg-slate-800 p-4">
+    <article class="admin-product-card">
       <div class="flex items-start gap-4">
-        <img src="${escapeHtml(product.imageUrl)}" alt="" class="h-16 w-16 rounded-xl object-cover">
+        <img src="${escapeHtml(product.imageUrl)}" alt="" class="admin-product-image h-16 w-16 rounded-xl object-cover">
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h5 class="font-bold">${escapeHtml(product.name)}</h5>
-            <button type="button" data-toggle-product="${escapeHtml(product.id)}" data-active="${product.active !== false}" class="text-[10px] underline ${product.active === false ? "text-emerald-300" : "text-slate-400"}">${product.active === false ? "Réactiver" : "Retirer du site"}</button>
+            ${canEditProducts ? `<button type="button" data-toggle-product="${escapeHtml(product.id)}" data-active="${product.active !== false}" class="text-[10px] underline ${product.active === false ? "text-emerald-300" : "text-slate-400"}">${product.active === false ? "Réactiver" : "Retirer du site"}</button>` : ""}
           </div>
           <p class="mt-1 text-[11px] text-slate-400">${escapeHtml(categories.find((category) => category.id === product.categoryId)?.name || "Sans catégorie")} · ${escapeHtml(product.unit)}</p>
         </div>
       </div>
-      <form data-price-form="${escapeHtml(product.id)}" class="mt-4 flex flex-wrap items-end gap-2">
-        <label class="flex-1 text-[10px] text-slate-400">Prix (${escapeHtml(product.currency)})<input name="price" type="number" min="0" step="0.01" value="${product.price == null ? "" : escapeHtml(product.price)}" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"></label>
-        <button class="rounded-lg bg-slate-700 px-3 py-2 text-[10px] font-bold hover:bg-brandOrange">Mettre à jour le prix</button>
-      </form>
+      ${canEditProducts ? `
+        <form data-price-form="${escapeHtml(product.id)}" class="admin-product-price-form grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label class="admin-price-field">Prix de détail (${escapeHtml(product.currency)})<input name="retailPrice" type="number" min="0" step="0.01" value="${getRetailPrice(product) == null ? "" : escapeHtml(getRetailPrice(product))}" required class="admin-price-input"></label>
+          <label class="admin-price-field">Prix de gros (${escapeHtml(product.currency)})<input name="wholesalePrice" type="number" min="0" step="0.01" value="${product.wholesalePrice == null ? "" : escapeHtml(product.wholesalePrice)}" required class="admin-price-input"></label>
+          <button type="submit" class="admin-price-save sm:col-span-2"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Enregistrer les prix</button>
+        </form>
+      ` : `
+        <p class="mt-3 text-xs text-slate-300">Détail : ${getRetailPrice(product) == null ? "À définir" : escapeHtml(formatPrice(getRetailPrice(product), product.currency))} · Gros : ${product.wholesalePrice == null ? "À définir" : escapeHtml(formatPrice(product.wholesalePrice, product.currency))}</p>
+      `}
     </article>
   `).join("") || '<p class="text-xs text-slate-400">Aucun produit dans le catalogue. Utilisez le formulaire ci-dessus pour commencer.</p>';
 }
@@ -1007,7 +1239,7 @@ async function loadInventory() {
       return `
       <article class="rounded-2xl border border-slate-700 bg-slate-800 p-5">
         <div class="flex items-start justify-between gap-4">
-          <div><h5 class="font-bold">${escapeHtml(product.name)}</h5><p class="mt-1 text-xs text-slate-400">${escapeHtml(categories.find((category) => category.id === product.categoryId)?.name || "Sans catégorie")}</p><p class="mt-2 text-[10px] text-slate-400">Prix unitaire : ${product.price == null ? "À définir" : escapeHtml(formatPrice(product.price, product.currency))}</p><p class="mt-1 text-[10px] ${minimumStock > 0 && stock <= minimumStock ? "font-bold text-red-300" : "text-slate-400"}">Seuil d’alerte : ${escapeHtml(minimumStock)} ${escapeHtml(product.unit)}${minimumStock > 0 && stock <= minimumStock ? " · Stock bas" : ""}</p></div>
+          <div><h5 class="font-bold">${escapeHtml(product.name)}</h5><p class="mt-1 text-xs text-slate-400">${escapeHtml(categories.find((category) => category.id === product.categoryId)?.name || "Sans catégorie")}</p><p class="mt-2 text-[10px] text-slate-400">Détail : ${getRetailPrice(product) == null ? "À définir" : escapeHtml(formatPrice(getRetailPrice(product), product.currency))} · Gros : ${product.wholesalePrice == null ? "À définir" : escapeHtml(formatPrice(product.wholesalePrice, product.currency))}</p><p class="mt-1 text-[10px] ${minimumStock > 0 && stock <= minimumStock ? "font-bold text-red-300" : "text-slate-400"}">Seuil d’alerte : ${escapeHtml(minimumStock)} ${escapeHtml(product.unit)}${minimumStock > 0 && stock <= minimumStock ? " · Stock bas" : ""}</p></div>
           <p class="shrink-0 rounded-xl bg-slate-900 px-3 py-2 text-right"><span class="block text-[9px] uppercase text-slate-400">Disponible</span><strong>${escapeHtml(stock)} ${escapeHtml(product.unit)}</strong></p>
         </div>
         <form data-local-stock="${escapeHtml(product.id)}" class="mt-4 flex flex-wrap items-end gap-3">
@@ -1023,7 +1255,7 @@ async function loadInventory() {
   const stockValues = new Map();
   inventoryProducts.forEach((product, index) => {
     const stock = stockSnapshots[index].exists() ? Number(stockSnapshots[index].data().quantity) : 0;
-    const value = stock * Number(product.price);
+    const value = stock * Number(getRetailPrice(product));
     if (Number.isFinite(value)) {
       stockValues.set(product.currency, (stockValues.get(product.currency) || 0) + value);
     }
@@ -1033,12 +1265,12 @@ async function loadInventory() {
   `).join("") || '<p class="text-xs text-slate-400">Aucune valeur de stock à calculer.</p>';
   $("inventoryList").innerHTML = inventoryProducts.map((product, index) => {
     const stock = stockSnapshots[index].exists() ? Number(stockSnapshots[index].data().quantity) : 0;
-    const stockValue = stock * Number(product.price);
+    const stockValue = stock * Number(getRetailPrice(product));
     const minimumStock = Number(product.minimumStock || 0);
     return `
       <article class="rounded-2xl border border-slate-700 bg-slate-800 p-5">
         <div class="flex items-start justify-between gap-4">
-          <div><h5 class="font-bold">${escapeHtml(product.name)}</h5><p class="mt-1 text-xs text-slate-400">${escapeHtml(categories.find((category) => category.id === product.categoryId)?.name || "Sans catégorie")}</p><p class="mt-2 text-[10px] text-slate-400">Prix unitaire : ${escapeHtml(formatPrice(product.price, product.currency))}</p><p class="mt-1 text-[10px] font-bold text-brandOrange">Valeur du stock : ${escapeHtml(formatPrice(stockValue, product.currency))}</p><p class="mt-1 text-[10px] ${minimumStock > 0 && stock <= minimumStock ? "font-bold text-red-300" : "text-slate-400"}">Seuil d’alerte : ${escapeHtml(minimumStock)} ${escapeHtml(product.unit)}${minimumStock > 0 && stock <= minimumStock ? " · Stock bas" : ""}</p></div>
+          <div><h5 class="font-bold">${escapeHtml(product.name)}</h5><p class="mt-1 text-xs text-slate-400">${escapeHtml(categories.find((category) => category.id === product.categoryId)?.name || "Sans catégorie")}</p><p class="mt-2 text-[10px] text-slate-400">Détail : ${getRetailPrice(product) == null ? "À définir" : escapeHtml(formatPrice(getRetailPrice(product), product.currency))} · Gros : ${product.wholesalePrice == null ? "À définir" : escapeHtml(formatPrice(product.wholesalePrice, product.currency))}</p><p class="mt-1 text-[10px] font-bold text-brandOrange">Valeur du stock : ${escapeHtml(formatPrice(stockValue, product.currency))}</p><p class="mt-1 text-[10px] ${minimumStock > 0 && stock <= minimumStock ? "font-bold text-red-300" : "text-slate-400"}">Seuil d’alerte : ${escapeHtml(minimumStock)} ${escapeHtml(product.unit)}${minimumStock > 0 && stock <= minimumStock ? " · Stock bas" : ""}</p></div>
           <p class="shrink-0 rounded-xl bg-slate-900 px-3 py-2 text-right"><span class="block text-[9px] uppercase text-slate-400">Quantité disponible</span><strong>${escapeHtml(stock)} ${escapeHtml(product.unit)}</strong></p>
         </div>
         <form data-movement-form="${escapeHtml(product.id)}" class="mt-4 grid grid-cols-2 gap-3">
@@ -1227,7 +1459,7 @@ async function recordMovement(productId, type, quantity, note, direction = "incr
       createdAt: serverTimestamp()
     });
     if (debtRef) {
-      const totalAmount = Math.round(quantity * Number(product.price) * 100) / 100;
+      const totalAmount = Math.round(quantity * Number(getRetailPrice(product)) * 100) / 100;
       if (!Number.isFinite(totalAmount) || totalAmount <= 0) throw new Error("Le prix du produit doit être défini avant une vente à crédit.");
       transaction.set(debtRef, {
         productId,
@@ -1265,15 +1497,20 @@ function renderAdminContent() {
     || '<p class="rounded-xl border border-dashed border-slate-300 p-5 text-xs text-slate-500">Aucune actualité en ligne.</p>';
   $("adminNewsArchive").innerHTML = archivedNews.map(renderNewsCard).join("")
     || '<p class="rounded-xl border border-dashed border-slate-300 p-5 text-xs text-slate-500">Aucune actualité archivée.</p>';
-  $("adminServiceImageList").innerHTML = getAdminGalleryImages().map((item) => `
-    <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.label || "")}" loading="lazy" class="h-40 w-full object-cover">
-      <div class="p-4">
-        <div class="flex items-center justify-between gap-2"><strong class="text-sm text-slate-900">${escapeHtml(item.label || "Image de réalisation")}</strong><span class="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold uppercase text-slate-500">${item.isDefault ? "Image intégrée" : escapeHtml(item.category || "Galerie")}</span></div>
-        <p class="mt-2 line-clamp-2 text-xs text-slate-500">${escapeHtml(item.description || "Réalisation ATP.")}</p>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <button type="button" data-publish-image-news="${escapeHtml(item.id)}" class="rounded-lg bg-brandOrange px-3 py-2 text-[10px] font-bold text-white hover:bg-brandOrangeHover"><i class="fa-regular fa-newspaper mr-1" aria-hidden="true"></i>Diffuser dans l’actualité</button>
-          ${item.isDefault ? "" : `<button type="button" data-edit-image="${escapeHtml(item.id)}" class="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-600 hover:bg-slate-50">Modifier</button><button type="button" data-delete-image="${escapeHtml(item.id)}" class="rounded-lg border border-red-100 px-3 py-2 text-[10px] text-red-600 hover:bg-red-50">Supprimer</button>`}
+  const adminGalleryImages = getAdminGalleryImages();
+  $("adminGalleryCount").textContent = `${adminGalleryImages.length} image${adminGalleryImages.length === 1 ? "" : "s"}`;
+  $("adminServiceImageList").innerHTML = adminGalleryImages.map((item) => `
+    <article class="admin-media-card">
+      <button type="button" class="admin-media-preview" data-admin-image-preview data-preview-src="${escapeHtml(item.src)}" data-preview-title="${escapeHtml(item.label || "Réalisation ATP")}" data-preview-caption="${escapeHtml(item.description || "Réalisation ATP.")}" aria-label="Agrandir l’image : ${escapeHtml(item.label || "Réalisation ATP")}">
+        <img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.label || "")}" loading="lazy">
+        <span><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i>Agrandir</span>
+      </button>
+      <div class="admin-media-card-body">
+        <div class="admin-media-card-meta"><strong>${escapeHtml(item.label || "Image de réalisation")}</strong><span>${item.isDefault ? "Image intégrée" : escapeHtml(item.category || "Galerie")}</span></div>
+        <p>${escapeHtml(item.description || "Réalisation ATP.")}</p>
+        <div class="admin-media-card-actions">
+          <button type="button" data-publish-image-news="${escapeHtml(item.id)}" class="admin-media-primary"><i class="fa-regular fa-newspaper" aria-hidden="true"></i>Réutiliser dans une actualité</button>
+          ${item.isDefault ? "" : `<button type="button" data-edit-image="${escapeHtml(item.id)}" class="admin-media-secondary"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>Modifier</button><button type="button" data-delete-image="${escapeHtml(item.id)}" class="admin-media-danger"><i class="fa-solid fa-trash-can" aria-hidden="true"></i>Supprimer</button>`}
         </div>
       </div>
     </article>
@@ -1295,8 +1532,10 @@ function getAdminGalleryImages() {
 }
 
 function setAdminTab(tabName) {
+  const allowedTabs = adminTabsByRole[activeAdmin?.role] || ["dashboard"];
+  if (!allowedTabs.includes(tabName)) tabName = "dashboard";
   const dashboard = $("adminDashboard");
-  dashboard.dataset.workspace = ["boutique", "gestion"].includes(tabName) ? tabName : "admin";
+  dashboard.dataset.workspace = "admin";
   document.querySelectorAll(".admin-panel").forEach((panel) => {
     panel.classList.toggle("hidden", panel.dataset.adminPanel !== tabName);
   });
@@ -1309,6 +1548,12 @@ function setAdminTab(tabName) {
 }
 
 function setShopTab(tabName) {
+  const allowedShopTabs = shopTabsByRole[activeAdmin?.role] || [];
+  if (!allowedShopTabs.includes(tabName)) tabName = allowedShopTabs[0];
+  if (!tabName) {
+    document.querySelectorAll(".shop-panel").forEach((panel) => panel.classList.add("hidden"));
+    return;
+  }
   document.querySelectorAll(".shop-panel").forEach((panel) => {
     panel.classList.toggle("hidden", panel.dataset.shopPanel !== tabName);
   });
@@ -1336,11 +1581,28 @@ function setShopTab(tabName) {
 function openAdminModal() {
   document.body.classList.add("admin-mode");
   $("dashboardModal").classList.remove("hidden");
+  $("dashboardModal").setAttribute("aria-hidden", "false");
   $("adminAuthFeedback").textContent = configured ? "" : "L’administration est désactivée. Configurez Supabase Auth et la base de données pour vous connecter.";
   $("adminAuthPanel").classList.toggle("hidden", Boolean(activeAdmin));
   $("adminAuthHeader").classList.toggle("hidden", Boolean(activeAdmin));
   $("adminDashboard").classList.toggle("hidden", !activeAdmin);
   if (!activeAdmin) updateAdminLoginFields();
+}
+
+function setMobileAdminSidebarOpen(open, restoreFocus = true) {
+  if (open && !window.matchMedia("(max-width: 680px)").matches) return;
+  document.body.classList.toggle("admin-sidebar-open", open);
+  const toggle = $("adminSidebarToggle");
+  const backdrop = $("adminSidebarBackdrop");
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.setAttribute("aria-label", open ? "Fermer le menu d’administration" : "Ouvrir le menu d’administration");
+  toggle.innerHTML = `<i class="fa-solid ${open ? "fa-xmark" : "fa-bars"}" aria-hidden="true"></i>`;
+  backdrop.setAttribute("aria-hidden", String(!open));
+  if (open) {
+    $("adminTabs").querySelector(".admin-tab:not(.hidden)")?.focus({ preventScroll: true });
+  } else if (restoreFocus && window.matchMedia("(max-width: 680px)").matches) {
+    toggle.focus();
+  }
 }
 
 function showVisitorWelcome() {
@@ -1360,12 +1622,219 @@ function closeVisitorWelcome() {
 }
 
 function closeAdminModal() {
+  setMobileAdminSidebarOpen(false, false);
   $("dashboardModal").classList.add("hidden");
+  $("dashboardModal").setAttribute("aria-hidden", "true");
   document.body.classList.remove("admin-mode");
   if (location.hash === "#admin") {
     history.replaceState(null, "", `${location.pathname}${location.search}#accueil`);
   }
   showVisitorWelcome();
+}
+
+async function setAdminSidebarAvatar(path) {
+  const image = $("adminSidebarAvatar");
+  const fallbackIcon = image.nextElementSibling;
+  if (!path) {
+    image.removeAttribute("src");
+    image.classList.add("hidden");
+    fallbackIcon.classList.remove("hidden");
+    return "";
+  }
+  const imageUrl = await getProfileImageURL(path);
+  image.src = imageUrl;
+  image.classList.remove("hidden");
+  fallbackIcon.classList.add("hidden");
+  return imageUrl;
+}
+
+function restoreAdminProfilePhotoPreview() {
+  const sidebarAvatar = $("adminSidebarAvatar");
+  const preview = $("adminProfileAvatarPreview");
+  const fallbackIcon = preview.nextElementSibling;
+  if (sidebarAvatar.classList.contains("hidden")) {
+    preview.removeAttribute("src");
+    preview.classList.add("hidden");
+    fallbackIcon.classList.remove("hidden");
+  } else {
+    preview.src = sidebarAvatar.src;
+    preview.classList.remove("hidden");
+    fallbackIcon.classList.add("hidden");
+  }
+}
+
+function openAdminProfileModal() {
+  if (!activeAdmin || !activeAdminProfile) return;
+  setMobileAdminSidebarOpen(false, false);
+  $("adminProfileName").value = activeAdminProfile.name || "";
+  $("adminProfileEmail").value = activeAdmin.email || "";
+  $("adminProfilePhone").value = activeAdminProfile.phone || "";
+  $("adminProfileRole").textContent = `Rôle : ${adminRoleLabels[activeAdmin.role]}`;
+  $("adminCurrentPassword").value = "";
+  $("adminNewPassword").value = "";
+  $("adminConfirmNewPassword").value = "";
+  $("adminProfilePhoto").value = "";
+  $("adminProfileFeedback").textContent = "";
+  $("adminProfileFeedback").classList.remove("is-success");
+  restoreAdminProfilePhotoPreview();
+  $("adminProfileModal").classList.remove("hidden");
+  $("adminProfileModal").setAttribute("aria-hidden", "false");
+  $("adminProfileName").focus();
+}
+
+function closeAdminProfileModal() {
+  const modal = $("adminProfileModal");
+  if (modal.classList.contains("hidden")) return;
+  modal.classList.add("hidden");
+  modal.setAttribute("aria-hidden", "true");
+  if (adminProfilePreviewObjectUrl) {
+    URL.revokeObjectURL(adminProfilePreviewObjectUrl);
+    adminProfilePreviewObjectUrl = null;
+  }
+  $("adminProfileSettings").focus();
+}
+
+function previewAdminProfilePhoto() {
+  const file = $("adminProfilePhoto").files[0];
+  const feedback = $("adminProfileFeedback");
+  if (!file) return;
+  try {
+    fileExtension(file);
+  } catch (error) {
+    $("adminProfilePhoto").value = "";
+    if (adminProfilePreviewObjectUrl) URL.revokeObjectURL(adminProfilePreviewObjectUrl);
+    adminProfilePreviewObjectUrl = null;
+    restoreAdminProfilePhotoPreview();
+    feedback.textContent = error.message;
+    return;
+  }
+  if (adminProfilePreviewObjectUrl) URL.revokeObjectURL(adminProfilePreviewObjectUrl);
+  adminProfilePreviewObjectUrl = URL.createObjectURL(file);
+  const preview = $("adminProfileAvatarPreview");
+  preview.src = adminProfilePreviewObjectUrl;
+  preview.classList.remove("hidden");
+  preview.nextElementSibling.classList.add("hidden");
+  feedback.textContent = "";
+}
+
+async function saveAdminProfile(event) {
+  event.preventDefault();
+  const submitButton = $("saveAdminProfile");
+  const feedback = $("adminProfileFeedback");
+  const name = $("adminProfileName").value.trim();
+  const phone = $("adminProfilePhone").value.trim();
+  const currentPassword = $("adminCurrentPassword").value;
+  const newPassword = $("adminNewPassword").value;
+  const confirmation = $("adminConfirmNewPassword").value;
+  const passwordChangeRequested = Boolean(currentPassword || newPassword || confirmation);
+  const photoFile = $("adminProfilePhoto").files[0];
+  const offlineProfileOnly = navigator.onLine === false && !photoFile && !passwordChangeRequested;
+  const previousPhotoPath = activeAdminProfile?.profilePhotoPath || "";
+  let uploadedPhotoPath = "";
+  let profileSaved = false;
+  let warning = "";
+
+  feedback.textContent = "";
+  feedback.classList.remove("is-success");
+  if (!activeAdmin || !activeAdminProfile) {
+    feedback.textContent = "La session n’est plus active. Reconnectez-vous puis réessayez.";
+    return;
+  }
+  if (name.length < 2 || name.length > 100) {
+    feedback.textContent = "Le nom complet doit contenir entre 2 et 100 caractères.";
+    return;
+  }
+  if (passwordChangeRequested) {
+    if (!currentPassword || !newPassword || !confirmation) {
+      feedback.textContent = "Remplissez les trois champs pour changer le mot de passe.";
+      return;
+    }
+    if (newPassword.length < 12 || newPassword.length > 128) {
+      feedback.textContent = "Le nouveau mot de passe doit contenir entre 12 et 128 caractères.";
+      return;
+    }
+    if (newPassword !== confirmation) {
+      feedback.textContent = "La confirmation du nouveau mot de passe ne correspond pas.";
+      return;
+    }
+  }
+
+  submitButton.disabled = true;
+  feedback.textContent = "Enregistrement du profil…";
+  try {
+    if (navigator.onLine === false && !offlineProfileOnly) {
+      throw new Error("Reconnectez-vous à Internet pour modifier une photo ou un mot de passe.");
+    }
+    if (passwordChangeRequested) {
+      await verifyCurrentPassword(activeAdmin.email, currentPassword);
+    }
+    if (photoFile) {
+      uploadedPhotoPath = await uploadProfileImage(activeAdmin.uid, photoFile);
+    }
+    const updatedProfile = { name, phone };
+    if (uploadedPhotoPath) updatedProfile.profilePhotoPath = uploadedPhotoPath;
+    await updateDoc(doc(db, "userProfiles", activeAdmin.uid), updatedProfile);
+    profileSaved = true;
+    Object.assign(activeAdminProfile, updatedProfile);
+    $("adminSignedInAs").textContent = name;
+    $("adminSignedInAs").title = name;
+    $("adminSession").setAttribute("aria-label", `Session active : ${name} — ${adminRoleLabels[activeAdmin.role]}`);
+    $("adminSidebarName").textContent = name;
+    $("adminProfileSettings").setAttribute("aria-label", `Paramètres du profil de ${name}`);
+
+    if (uploadedPhotoPath) {
+      try {
+        const imageUrl = await setAdminSidebarAvatar(uploadedPhotoPath);
+        const preview = $("adminProfileAvatarPreview");
+        preview.src = imageUrl;
+        preview.classList.remove("hidden");
+        preview.nextElementSibling.classList.add("hidden");
+      } catch (error) {
+        console.error("La photo a été enregistrée, mais son aperçu n’a pas pu être chargé.", error);
+        warning = "Le profil est enregistré, mais la photo ne peut pas être affichée pour le moment.";
+      }
+    }
+
+    if (uploadedPhotoPath && previousPhotoPath) {
+      try {
+        await deleteProfileImage(previousPhotoPath);
+      } catch (error) {
+        console.error("La nouvelle photo est enregistrée, mais l’ancienne n’a pas pu être supprimée.", error);
+        warning = "Le profil est enregistré, mais l’ancienne photo n’a pas pu être supprimée.";
+      }
+    }
+
+    if (passwordChangeRequested) {
+      try {
+        await updatePassword(auth, newPassword);
+      } catch (error) {
+        throw new Error(`Le profil est enregistré, mais le mot de passe n’a pas été modifié : ${error.message}`);
+      }
+    }
+
+    $("adminCurrentPassword").value = "";
+    $("adminNewPassword").value = "";
+    $("adminConfirmNewPassword").value = "";
+    const successMessage = offlineProfileOnly
+      ? "Profil enregistré sur cet appareil; il sera synchronisé au retour de la connexion."
+      : warning || "Votre profil a été mis à jour.";
+    feedback.textContent = successMessage;
+    feedback.classList.add("is-success");
+    showAdminMessage(successMessage);
+    closeAdminProfileModal();
+  } catch (error) {
+    if (uploadedPhotoPath && !profileSaved) {
+      try {
+        await deleteProfileImage(uploadedPhotoPath);
+      } catch (cleanupError) {
+        console.error("La photo envoyée n’a pas pu être nettoyée après l’échec de la mise à jour du profil.", cleanupError);
+      }
+    }
+    feedback.textContent = error.message || "Impossible d’enregistrer les modifications du profil.";
+    showAdminMessage(feedback.textContent, true);
+  } finally {
+    submitButton.disabled = false;
+  }
 }
 
 async function loadPublicVisitors() {
@@ -1409,19 +1878,41 @@ async function authorizeAdmin(user) {
       throw new Error("Aucun profil actif correspondant à ce compte.");
     }
     const role = profile.role;
-    if (!["admin", "manager", "commercial", "site_manager", "storekeeper", "accountant"].includes(role)) {
+    if (!["admin", "manager", "secretary"].includes(role)) {
       throw new Error("Le rôle associé à ce compte n’est pas reconnu.");
     }
+    if (user.app_metadata?.mustChangePassword === true) {
+      requiredPasswordChangeEmail = user.email;
+      $("adminAuthPanel").classList.add("hidden");
+      $("adminAuthHeader").classList.add("hidden");
+      $("adminDashboard").classList.add("hidden");
+      $("requiredPasswordChangePanel").classList.remove("hidden");
+      return;
+    }
+    $("requiredPasswordChangePanel").classList.add("hidden");
     if (profileSnapshot.exists()) {
       await updateDoc(doc(db, "userProfiles", user.uid), { lastLoginAt: serverTimestamp() });
     }
-    await getDocs(query(collection(db, "movements"), limit(1)));
     activeAdmin = { ...user, role };
+    $("adminCatalogManagement").classList.toggle("hidden", role !== "admin");
     closeVisitorWelcome();
     $("adminAuthPanel").classList.add("hidden");
     $("adminAuthHeader").classList.add("hidden");
     $("adminDashboard").classList.remove("hidden");
-    $("adminSignedInAs").textContent = `Connecté : ${profile?.name || user.email} · ${role}`;
+    const displayName = profile?.name || user.email;
+    $("adminSignedInAs").textContent = displayName;
+    $("adminSignedInAs").title = displayName;
+    activeAdminProfile = profile;
+    $("adminSidebarName").textContent = displayName;
+    $("adminProfileSettings").setAttribute("aria-label", `Paramètres du profil de ${displayName}`);
+    try {
+      await setAdminSidebarAvatar(profile.profilePhotoPath);
+    } catch (error) {
+      console.error("La photo de profil n’a pas pu être chargée.", error);
+      showAdminMessage("La photo de profil n’a pas pu être chargée.", true);
+    }
+    $("adminRoleLabel").textContent = adminRoleLabels[role];
+    $("adminSession").setAttribute("aria-label", `Session active : ${displayName} — ${adminRoleLabels[role]}`);
     $("adminAuthFeedback").textContent = "";
     if (role === "admin") {
       await Promise.all([seedCategoriesIfEmpty(), seedDefaultServicesIfMissing()]);
@@ -1431,24 +1922,27 @@ async function authorizeAdmin(user) {
     await loadDailyReport();
     renderAdminContent();
     renderServices();
-    const { initializeManagement } = await import("./management.js");
-    await initializeManagement(db, user, role, profile);
+    if (["admin", "manager", "secretary"].includes(role)) {
+      const { initializeManagement } = await import("./management.js");
+      await initializeManagement(db, user, role, profile);
+    }
+    const allowedTabs = adminTabsByRole[role] || ["dashboard"];
     document.querySelectorAll(".admin-tab").forEach((button) => {
-      button.classList.toggle("hidden", role !== "admin"
-        && !["dashboard", "gestion"].includes(button.dataset.adminTab));
+      button.classList.toggle("hidden", !allowedTabs.includes(button.dataset.adminTab));
     });
     document.querySelectorAll("[data-open-admin-tab]").forEach((button) => {
-      button.classList.toggle("hidden", role !== "admin"
-        && !["dashboard", "gestion"].includes(button.dataset.openAdminTab));
+      button.classList.toggle("hidden", !allowedTabs.includes(button.dataset.openAdminTab));
     });
     document.querySelectorAll(".shop-tab").forEach((button) => {
-      const canViewInventory = ["manager", "site_manager", "storekeeper"].includes(role);
-      button.classList.toggle("hidden", role !== "admin" && !(canViewInventory && button.dataset.shopTab === "stock"));
+      button.classList.toggle("hidden", !(shopTabsByRole[role] || []).includes(button.dataset.shopTab));
     });
     setAdminTab("dashboard");
     if (user.email) rememberAdminEmail(user.email);
   } catch (error) {
     activeAdmin = null;
+    activeAdminProfile = null;
+    setAdminSidebarAvatar("");
+    $("adminSidebarName").textContent = "Mon compte";
     $("adminAuthPanel").classList.remove("hidden");
     $("adminAuthHeader").classList.remove("hidden");
     $("adminDashboard").classList.add("hidden");
@@ -1467,15 +1961,18 @@ async function submitProduct(event) {
   showAdminMessage("Enregistrement du produit…");
   let uploadedPath = "";
   try {
+    if (activeAdmin?.role !== "admin") throw new Error("Seul un administrateur peut gérer le catalogue et ses prix.");
     const file = $("productImage").files[0];
     if (!file) throw new Error("Sélectionnez une image pour le produit.");
     fileExtension(file);
-    const price = Number($("productPrice").value);
+    const retailPrice = Number($("productRetailPrice").value);
+    const wholesalePrice = Number($("productWholesalePrice").value);
     const initialStock = Number($("productInitialStock").value);
     const minimumStock = Number($("productMinimumStock").value);
-    if (!Number.isFinite(price) || price < 0 || !Number.isFinite(initialStock) || initialStock < 0
+    if (!Number.isFinite(retailPrice) || retailPrice < 0 || !Number.isFinite(wholesalePrice) || wholesalePrice < 0
+      || !Number.isFinite(initialStock) || initialStock < 0
       || !Number.isFinite(minimumStock) || minimumStock < 0) {
-      throw new Error("Vérifiez le prix, le stock de départ et le seuil d’alerte.");
+      throw new Error("Vérifiez les deux prix, le stock de départ et le seuil d’alerte.");
     }
     const category = categories.find((item) => item.id === $("productCategory").value);
     if (!category) throw new Error("Choisissez une catégorie de marchandise.");
@@ -1487,7 +1984,9 @@ async function submitProduct(event) {
         name: $("productName").value.trim(),
         description: $("productDescription").value.trim(),
         categoryId: category.id,
-        price,
+        price: retailPrice,
+        retailPrice,
+        wholesalePrice,
         currency: $("productCurrency").value,
         unit: $("productUnit").value.trim(),
         minimumStock,
@@ -1505,7 +2004,7 @@ async function submitProduct(event) {
       renderProducts();
       renderAdminProducts();
       void loadInventory().catch((error) => showAdminMessage(error.message || "Impossible d’actualiser le stock.", true));
-      showAdminMessage("Article ajouté avec son prix et son stock initial sur cet appareil.");
+      showAdminMessage("Article ajouté avec ses deux prix et son stock initial sur cet appareil.");
       return;
     }
 
@@ -1521,7 +2020,9 @@ async function submitProduct(event) {
         description: $("productDescription").value.trim(),
         categoryId: category.id,
         categoryName: category.name,
-        price,
+        price: retailPrice,
+        retailPrice,
+        wholesalePrice,
         currency: $("productCurrency").value,
         unit: $("productUnit").value.trim(),
         minimumStock,
@@ -1564,7 +2065,9 @@ async function submitProduct(event) {
       description: $("productDescription").value.trim(),
       categoryId: category.id,
       categoryName: category.name,
-      price,
+      price: retailPrice,
+      retailPrice,
+      wholesalePrice,
       currency: $("productCurrency").value,
       unit: $("productUnit").value.trim(),
       minimumStock,
@@ -1581,7 +2084,7 @@ async function submitProduct(event) {
     renderAdminProducts();
     void loadInventory().catch((error) => showAdminMessage(error.message || "Impossible d’actualiser le stock.", true));
     void loadDailyReport().catch((error) => showAdminMessage(error.message || "Impossible d’actualiser le rapport.", true));
-    showAdminMessage("Produit publié et stock initial enregistré.");
+    showAdminMessage("Produit publié avec ses deux prix et son stock initial.");
   } catch (error) {
     if (uploadedPath) {
       try {
@@ -1602,6 +2105,7 @@ async function submitCategory(event) {
   const name = $("categoryName").value.trim();
   if (!name) return;
   try {
+    if (activeAdmin?.role !== "admin") throw new Error("Seul un administrateur peut gérer les catégories.");
     if (categories.some((category) => category.name.toLocaleLowerCase("fr") === name.toLocaleLowerCase("fr"))) {
       throw new Error("Cette catégorie existe déjà.");
     }
@@ -1937,7 +2441,7 @@ function setupEvents() {
   const updateProductStockValue = () => {
     renderProductStockValue();
   };
-  ["productInitialStock", "productPrice", "productCurrency", "productMinimumStock"].forEach((id) =>
+  ["productInitialStock", "productRetailPrice", "productWholesalePrice", "productCurrency", "productMinimumStock"].forEach((id) =>
     $(id).addEventListener("input", updateProductStockValue)
   );
   $("productCurrency").addEventListener("change", updateProductStockValue);
@@ -1946,6 +2450,7 @@ function setupEvents() {
   $("heroImageTarget").addEventListener("change", (event) => {
     const target = heroSlides.find((slide) => slide.id === event.target.value);
     $("heroImageDescription").value = target?.description || "";
+    updateHeroLimitStatus();
   });
   $("serviceCardsGrid").addEventListener("click", (event) => {
     const card = event.target.closest("[data-service-card]");
@@ -1961,6 +2466,20 @@ function setupEvents() {
   $("closeServiceDetails").addEventListener("click", closeServiceDetails);
   $("serviceDetailsModal").addEventListener("click", (event) => {
     if (event.target === $("serviceDetailsModal")) closeServiceDetails();
+  });
+  $("closeAdminImagePreview").addEventListener("click", closeAdminImagePreview);
+  $("adminImagePreviewModal").addEventListener("click", (event) => {
+    if (event.target === $("adminImagePreviewModal")) closeAdminImagePreview();
+  });
+  document.addEventListener("click", (event) => {
+    const previewButton = event.target.closest("[data-admin-image-preview]");
+    if (previewButton) {
+      openAdminImagePreview(
+        previewButton.dataset.previewSrc,
+        previewButton.dataset.previewTitle,
+        previewButton.dataset.previewCaption
+      );
+    }
   });
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     window.setInterval(() => showHeroSlide(heroIndex + 1), 6000);
@@ -1983,9 +2502,33 @@ function setupEvents() {
   });
   mobileNavigation.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMobileMenu));
   $("closeAdminModal").addEventListener("click", closeAdminModal);
+  $("adminSidebarToggle").addEventListener("click", () => {
+    setMobileAdminSidebarOpen(!document.body.classList.contains("admin-sidebar-open"));
+  });
+  $("adminSidebarClose").addEventListener("click", () => setMobileAdminSidebarOpen(false));
+  $("adminSidebarBackdrop").addEventListener("click", () => setMobileAdminSidebarOpen(false));
+  $("adminProfileSettings").addEventListener("click", openAdminProfileModal);
+  $("closeAdminProfileModal").addEventListener("click", closeAdminProfileModal);
+  $("cancelAdminProfile").addEventListener("click", closeAdminProfileModal);
+  $("adminProfileModal").addEventListener("click", (event) => {
+    if (event.target === $("adminProfileModal")) closeAdminProfileModal();
+  });
+  $("adminProfilePhoto").addEventListener("change", previewAdminProfilePhoto);
+  $("adminProfileForm").addEventListener("submit", saveAdminProfile);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       closeServiceDetails();
+      closeAdminProfileModal();
+      if (!$("adminImagePreviewModal").classList.contains("hidden")) closeAdminImagePreview();
+      if (!$("offlineConflictModal").classList.contains("hidden") && !$("discardOfflineConflict").disabled) {
+        closeOfflineConflictReview();
+      }
+      if (document.body.classList.contains("admin-sidebar-open")) setMobileAdminSidebarOpen(false);
+    }
+  });
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 680 && document.body.classList.contains("admin-sidebar-open")) {
+      setMobileAdminSidebarOpen(false, false);
     }
   });
 
@@ -2088,6 +2631,49 @@ function setupEvents() {
       $("adminLoginBtn").disabled = false;
     }
   });
+  $("requiredPasswordChangeForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const password = String(values.get("password") || "");
+    const confirmation = String(values.get("confirmPassword") || "");
+    const button = form.querySelector('button[type="submit"]');
+    const feedback = $("requiredPasswordChangeFeedback");
+    if (password !== confirmation) {
+      feedback.textContent = "Les deux mots de passe ne correspondent pas.";
+      showToast(feedback.textContent, true);
+      return;
+    }
+    if (navigator.onLine === false) {
+      feedback.textContent = "Une connexion Internet est nécessaire pour modifier le mot de passe.";
+      showToast(feedback.textContent, true);
+      return;
+    }
+    button.disabled = true;
+    feedback.textContent = "Mise à jour sécurisée du mot de passe…";
+    try {
+      const { error } = await supabaseClient.functions.invoke("complete-collaborator-password", {
+        body: { password }
+      });
+      if (error) {
+        let message = error.message || "Impossible de modifier le mot de passe.";
+        if (error.context && typeof error.context.json === "function") {
+          const details = await error.context.json().catch(() => null);
+          if (details?.error) message = details.error;
+        }
+        throw new Error(message);
+      }
+      await signInWithEmailAndPassword(auth, requiredPasswordChangeEmail, password);
+      form.reset();
+      feedback.textContent = "";
+      showToast("Mot de passe mis à jour. Connexion à votre espace…");
+    } catch (error) {
+      feedback.textContent = error.message || "Impossible de modifier le mot de passe.";
+      showToast(feedback.textContent, true);
+    } finally {
+      button.disabled = false;
+    }
+  });
   $("adminResetPasswordBtn").addEventListener("click", async () => {
     if (!configured) return;
     const email = $("adminEmail").value.trim();
@@ -2108,6 +2694,9 @@ function setupEvents() {
       return;
     }
     activeAdmin = null;
+    activeAdminProfile = null;
+    setAdminSidebarAvatar("");
+    $("adminSidebarName").textContent = "Mon compte";
     $("adminPassword").value = "";
     $("adminAuthPanel").classList.remove("hidden");
     $("adminAuthHeader").classList.remove("hidden");
@@ -2129,6 +2718,9 @@ function setupEvents() {
       if (!description) throw new Error("Saisissez une courte description.");
       const targetId = $("heroImageTarget").value;
       const target = heroSlides.find((slide) => slide.id === targetId);
+      if (!target && heroSlides.length >= MAX_HERO_SLIDES) {
+        throw new Error("Le carrousel est limité à 6 images. Remplacez une diapositive existante.");
+      }
       const savedSlide = await saveHeroUpload({
         id: target?.id || `hero-${Date.now()}-${crypto.randomUUID()}`,
         description,
@@ -2166,9 +2758,9 @@ function setupEvents() {
     const button = event.target.closest("[data-delete-hero]");
     if (!button) return;
     try {
-      await deleteHeroUpload(button.dataset.deleteHero);
+      const result = await deleteHeroUpload(button.dataset.deleteHero);
       await loadHeroSlides();
-      showAdminMessage("Image retirée du carrousel.");
+      showAdminMessage(result?.warning || "Image retirée du carrousel.", Boolean(result?.warning));
     } catch (error) {
       showAdminMessage(error.message || "Impossible de supprimer cette image.", true);
     }
@@ -2193,6 +2785,7 @@ function setupEvents() {
   document.querySelectorAll(".admin-tab").forEach((button) =>
     button.addEventListener("click", () => {
       setAdminTab(button.dataset.adminTab);
+      if (document.body.classList.contains("admin-sidebar-open")) setMobileAdminSidebarOpen(false);
       if (button.dataset.adminTab === "visiteurs") loadPublicVisitors();
     })
   );
@@ -2215,18 +2808,25 @@ function setupEvents() {
     if (!form) return;
     event.preventDefault();
     try {
-      const price = Number(new FormData(form).get("price"));
-      if (!Number.isFinite(price) || price < 0) throw new Error("Saisissez un prix valide.");
+      if (activeAdmin?.role !== "admin") throw new Error("Seul un administrateur peut modifier les prix.");
+      const values = new FormData(form);
+      const retailPrice = Number(values.get("retailPrice"));
+      const wholesalePrice = Number(values.get("wholesalePrice"));
+      if (!Number.isFinite(retailPrice) || retailPrice < 0
+        || !Number.isFinite(wholesalePrice) || wholesalePrice < 0) {
+        throw new Error("Saisissez deux prix valides.");
+      }
+      const priceData = { price: retailPrice, retailPrice, wholesalePrice, updatedAt: configured ? serverTimestamp() : new Date() };
       if (!configured) {
         const product = (await getDemoRecords("products")).find((item) => item.id === form.dataset.priceForm);
         if (!product) throw new Error("Article introuvable.");
-        await saveDemoRecord("products", { ...product, price, updatedAt: new Date() });
+        await saveDemoRecord("products", { ...product, ...priceData });
       } else {
-        await updateDoc(doc(db, "products", form.dataset.priceForm), { price, updatedAt: serverTimestamp() });
+        await updateDoc(doc(db, "products", form.dataset.priceForm), priceData);
       }
       await loadProducts();
       await loadAdminProducts();
-      showAdminMessage("Prix du produit mis à jour.");
+      showAdminMessage("Prix de détail et prix de gros mis à jour.");
     } catch (error) {
       showAdminMessage(error.message || "Impossible de modifier le prix.", true);
     }
@@ -2235,6 +2835,7 @@ function setupEvents() {
     const button = event.target.closest("[data-toggle-product]");
     if (!button) return;
     try {
+      if (activeAdmin?.role !== "admin") throw new Error("Seul un administrateur peut publier ou retirer un article.");
       const active = button.dataset.active !== "true";
       if (!configured) {
         const product = (await getDemoRecords("products")).find((item) => item.id === button.dataset.toggleProduct);
@@ -2254,6 +2855,7 @@ function setupEvents() {
     const button = event.target.closest("[data-delete-category]");
     if (!button) return;
     try {
+      if (activeAdmin?.role !== "admin") throw new Error("Seul un administrateur peut gérer les catégories.");
       const linkedProduct = products.some((product) => product.categoryId === button.dataset.deleteCategory);
       if (linkedProduct) throw new Error("Cette catégorie contient encore des produits.");
       if (!configured) await deleteDemoRecord("categories", button.dataset.deleteCategory);
@@ -2452,10 +3054,12 @@ function setupEvents() {
 }
 
 setupEvents();
+document.documentElement.dataset.atpAppReady = "true";
 window.addEventListener("hashchange", () => {
   if (location.hash === "#admin") openAdminModal();
   else if (!$("dashboardModal").classList.contains("hidden")) {
     $("dashboardModal").classList.add("hidden");
+    $("dashboardModal").setAttribute("aria-hidden", "true");
     document.body.classList.remove("admin-mode");
     showVisitorWelcome();
   }
@@ -2474,6 +3078,7 @@ if (!configured) {
   $("adminResetPasswordBtn").classList.remove("hidden");
 }
 updateAdminLoginFields();
+setupOfflineSync();
 if (!configured) {
   setSupabaseUnavailable();
   $("adminAuthDescription").textContent = "Configurez Supabase pour utiliser l’authentification et les données de l’application.";
@@ -2488,12 +3093,18 @@ if (!configured) {
     loadHeroSlides();
     loadPublicContent();
     onAuthStateChanged(auth, (user) => {
+      setOfflineUser(user?.uid);
       if (user) {
         authorizeAdmin(user);
       } else {
         activeAdmin = null;
+        activeAdminProfile = null;
+        setAdminSidebarAvatar("");
+        $("adminSidebarName").textContent = "Mon compte";
+        requiredPasswordChangeEmail = "";
         $("adminAuthPanel").classList.remove("hidden");
         $("adminAuthHeader").classList.remove("hidden");
+        $("requiredPasswordChangePanel").classList.add("hidden");
         $("adminDashboard").classList.add("hidden");
         updateAdminLoginFields();
         if (location.hash !== "#admin") showVisitorWelcome();
